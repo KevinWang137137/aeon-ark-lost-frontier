@@ -27,9 +27,10 @@
 
 ## 1.0.1 修复内容
 
-- 修复 Sodium 与 Iris 的启动兼容性冲突：固定 Sodium 为 `mc26.3-0.9.2-fabric`（Modrinth 版本 ID：`bAZQdGpg`），并显式解析 Iris。
-- 构建脚本新增 Modrinth 固定版本 ID 支持，防止自动发现重新选择不兼容版本。
-- 本版仍需在真实客户端验证启动、着色器、出生点、任务和内存表现。
+- Sodium 固定为 `mc26.3-0.9.4-beta.2-fabric`（Modrinth 版本 ID：`B2hHu7Uv`），满足 More Culling、Reese's Sodium Options 和 Sodium Extra 的版本要求。
+- 暂时移除 Iris：Iris 1.11.7 与 Sodium 0.9.4-beta.2 冲突；等正式兼容版本经过验证后再恢复光影支持。
+- 构建脚本新增模组版本锁定和项目排除规则，避免自动发现重新加入不兼容的 Iris。
+- 本版仍需在真实客户端验证启动、出生点、任务和内存表现。
 
 ## 整合包内容
 
