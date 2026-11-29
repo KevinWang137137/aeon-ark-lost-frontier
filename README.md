@@ -2,7 +2,8 @@
 
 **方舟纪元：失落的世界** — a Minecraft Java adventure and exploration modpack.
 
-My Mail:kw966686@gmail.com
+If you had some question or bugs, please send mail,
+My Mail: kw966686@gmail.com
 
 **v1.0.0 stable release**
 
