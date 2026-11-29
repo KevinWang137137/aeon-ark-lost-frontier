@@ -32,8 +32,9 @@ The ZIP is a complete PCL-importable client instance. It contains the resolved m
 
 ## v1.0.1 compatibility fix
 
-- Pinned Sodium to `mc26.3-0.9.2-fabric` (Modrinth version ID `bAZQdGpg`) and added Iris to explicit dependency resolution, addressing the Sodium/Iris startup conflict reported in v1.0.0.
-- The Windows build now supports immutable Modrinth version pins. GitHub Actions must complete successfully before the v1.0.1 files are considered published.
+- Pinned Sodium to `mc26.3-0.9.4-beta.2-fabric` (Modrinth version ID `B2hHu7Uv`) to satisfy More Culling, Reese's Sodium Options and Sodium Extra.
+- Iris is temporarily excluded because Iris 1.11.7 conflicts with Sodium 0.9.4-beta.2; shader support will return after a compatible Iris build is verified.
+- The builder now supports immutable Modrinth version pins and project exclusions, preventing auto-discovery from reintroducing the incompatible Iris build. GitHub Actions must complete successfully before the v1.0.1 files are considered published.
 
 ## What is in the pack
 
