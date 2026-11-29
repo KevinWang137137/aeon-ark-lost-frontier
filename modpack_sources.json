@@ -56,12 +56,8 @@
     },
     {
       "project": "sodium",
-      "purpose": "客户端渲染性能",
-      "version_id": "bAZQdGpg"
-    },
-    {
-      "project": "iris",
-      "purpose": "Iris shaders; paired with pinned Sodium 0.9.2 for Minecraft 26.3"
+      "purpose": "客户端渲染性能；固定 mc26.3-0.9.4-beta.2-fabric 以满足 Sodium Extra、Reese's Sodium Options 和 More Culling",
+      "version_id": "B2hHu7Uv"
     },
     {
       "project": "lithium",
@@ -134,6 +130,9 @@
       "sha512",
       "sha1"
     ],
-    "note": "Only projects declaring Minecraft 26.3 and Fabric compatibility are discovered; required dependencies are recursively resolved."
-  }
+    "note": "Only projects declaring Minecraft 26.3 and Fabric compatibility are discovered; excluded_projects are never auto-added. Sodium is pinned to 0.9.4-beta.2 to satisfy its option addons; Iris is excluded until a compatible release above 1.12.0 is available."
+  },
+  "excluded_projects": [
+    "iris"
+  ]
 }
