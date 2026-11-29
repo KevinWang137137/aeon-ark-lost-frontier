@@ -56,7 +56,12 @@
     },
     {
       "project": "sodium",
-      "purpose": "客户端渲染性能"
+      "purpose": "客户端渲染性能",
+      "version_id": "bAZQdGpg"
+    },
+    {
+      "project": "iris",
+      "purpose": "Iris shaders; paired with pinned Sodium 0.9.2 for Minecraft 26.3"
     },
     {
       "project": "lithium",
