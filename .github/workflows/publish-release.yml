@@ -16,6 +16,10 @@ on:
       - "pack_manifest.json"
   workflow_dispatch:
 
+concurrency:
+  group: aeon-ark-release-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -89,8 +93,9 @@ jobs:
             **维护更新版 · Minecraft Java 26.3 · Fabric · PCL ZIP + Modrinth MRPACK**
 
             ## 1.0.1 修复
-            - 修复 Sodium 0.9.4-beta.2 与 Iris 1.11.7 的启动兼容性冲突：固定使用 Sodium mc26.3-0.9.2-fabric（Modrinth 版本 ID bAZQdGpg），并将 Iris 纳入显式依赖解析。
-            - 构建器支持对指定模组锁定 Modrinth 版本 ID，避免自动发现阶段再次拉取不兼容的最新版。
+            - 修复 Sodium 附属模组版本冲突：固定 Sodium 为 mc26.3-0.9.4-beta.2-fabric（Modrinth 版本 ID B2hHu7Uv），满足 Sodium Extra、Reese's Sodium Options 与 More Culling 的最低版本要求。
+            - 暂时排除 Iris：当前 Iris 1.11.7 与 Sodium 0.9.4-beta.2 的声明式兼容性冲突，且未确认有可用的正式兼容版本；着色器支持待兼容版发布后恢复。
+            - 构建器支持锁定 Modrinth 版本并排除自动发现项目，防止自动发现重新加入不兼容的 Iris。
 
             ## 本版验收
             - Windows CI 从 Modrinth 按 Minecraft 26.3 + Fabric 条件自动发现模组与依赖。
