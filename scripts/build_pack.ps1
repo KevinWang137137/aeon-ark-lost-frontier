@@ -72,11 +72,17 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
         } elseif ($Dep.project_id) { Add-Project ([string]$Dep.project_id) $true }
     }
 }
-function Add-Project([string]$Project,[bool]$Required) {
+function Add-Project([string]$Project,[bool]$Required,[string]$PinnedVersionId = '') {
     try {
         $Meta = Get-Meta $Project
         if ($Resolved.ContainsKey($Meta.id)) { return }
-        $Version = Get-Version $Meta.id @($Loader)
+        if ($PinnedVersionId) {
+            $Version = Invoke-RestMethod "$Api/version/$PinnedVersionId" -TimeoutSec 45
+            if ($Version.project_id -ne $Meta.id) { throw "固定版本 ID 不属于项目 $Project" }
+            if (-not ($Version.game_versions -contains $Game) -or -not ($Version.loaders -contains $Loader)) { throw "固定版本 $PinnedVersionId 不支持 $Game / $Loader" }
+        } else {
+            $Version = Get-Version $Meta.id @($Loader)
+        }
         if ($null -eq $Version) { throw "没有 $Game / $Loader 发布文件" }
         Add-Version $Meta $Version (-not $Required)
     } catch {
@@ -155,7 +161,7 @@ try {
     }
     $Manifest = Get-Content (Join-Path $Root 'modpack_sources.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     foreach ($Mod in $Manifest.required_mods) { Add-Project ([string]$Mod.project) $true }
-    foreach ($Mod in $Manifest.optional_mods) { Add-Project ([string]$Mod.project) $false }
+    foreach ($Mod in $Manifest.optional_mods) { Add-Project ([string]$Mod.project) $false ([string]$Mod.version_id) }
     $MinimumModCount = if ($Manifest.minimum_mod_count) { [int]$Manifest.minimum_mod_count } else { 150 }
     Add-DiscoveredMods $MinimumModCount
     foreach ($Pack in $Manifest.datapack_projects) {
