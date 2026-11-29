@@ -1,7 +1,7 @@
 {
   "project": "方舟纪元：失落的世界",
   "english": "Aeon Ark: The Lost Frontier",
-  "build": "1.0.0",
+  "build": "1.0.1",
   "minecraft": "26.3",
   "loader": "Fabric",
   "fabric_loader": "0.20.1",
@@ -22,7 +22,7 @@
     "categories": 8,
     "planned_total": 360
   },
-  "status": "1.0.0 stable build target; CI requires at least 150 actual JARs and verifies hashes, PCL ZIP structure and title resource pack default-enable setting; client visual verification, island spawn and performance remain untested",
+  "status": "1.0.1 maintenance build; pins Sodium mc26.3-0.9.2-fabric (Modrinth version bAZQdGpg) with Iris 1.11.7-compatible 26.3 release; CI must verify 150 actual JARs and both pack formats; client visual verification, island spawn and performance remain untested",
   "third_party_mod_jars_in_repository": false,
   "worldgen": {
     "biome_pack": "Terralith 2.6.5+26.3",
