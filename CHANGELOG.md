@@ -2,12 +2,13 @@
 
 ## 1.0.1 — 2026-11-29
 
-- Fixed a startup incompatibility between Sodium 0.9.4-beta.2+mc26.3 and Iris 1.11.7+mc26.3.
-- Pinned Sodium to the official Modrinth Fabric 26.3 release `mc26.3-0.9.2-fabric` (version ID `bAZQdGpg`), the compatible pairing for Iris 1.11.7.
-- Added Iris as an explicit optional client mod so the build resolves it deliberately alongside Sodium.
-- Extended the Windows pack builder to support immutable Modrinth version-ID pins, preventing auto-discovery from silently selecting the incompatible Sodium build.
-- Rebuilds both the PCL MMC instance ZIP and Modrinth MRPACK; release is conditional on GitHub Actions validation of the actual JAR count, hashes, ZIP layout and MRPACK index.
-- Desktop launch, shader loading, island spawn, quest tracking and 5 GB memory performance still require real-client verification.
+- Corrected the Sodium compatibility fix after testing exposed additional hard requirements from More Culling, Reese's Sodium Options and Sodium Extra.
+- Pinned Sodium to the official Modrinth Fabric 26.3 build `mc26.3-0.9.4-beta.2-fabric` (version ID `B2hHu7Uv`), which satisfies the three add-ons' declared minimum/exact requirements.
+- Excluded Iris from the pack for this release: Iris 1.11.7 conflicts with Sodium 0.9.4-beta.2, and no formally compatible public release has been verified. Shader support is temporarily unavailable until a compatible Iris build can be validated.
+- Added an explicit project exclusion list to the auto-discovery builder so Iris cannot be silently re-added to the 150+ mod selection.
+- Added workflow concurrency cancellation to reduce overlapping release builds.
+- Both PCL MMC ZIP and Modrinth MRPACK must pass the actual JAR count, file hash, ZIP layout and MRPACK index checks before publication.
+- Desktop launch, shader support, island spawn, quest tracking and 5 GB memory performance still require real-client verification.
 
 ## 1.0.0 — 2026-11-25
 
