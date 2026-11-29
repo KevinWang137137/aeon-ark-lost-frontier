@@ -91,8 +91,12 @@ function Add-Project([string]$Project,[bool]$Required,[string]$PinnedVersionId =
         Write-Warning "可选模组 $Project 跳过：$($_.Exception.Message)"
     }
 }
-function Add-DiscoveredMods([int]$TargetCount) {
+function Add-DiscoveredMods([int]$TargetCount,[string[]]$ExcludedProjects = @()) {
     # Modrinth search facets ensure every candidate declares Minecraft 26.3 and Fabric support.
+    $Excluded = @{}
+    foreach ($ProjectId in $ExcludedProjects) {
+        try { $Excluded[(Get-Meta $ProjectId).id] = $true } catch { $Warnings.Add("无法解析排除项目 $ProjectId：$($_.Exception.Message)") }
+    }
     $FacetJson = '[["project_type:mod"],["versions:' + $Game + '"],["categories:fabric"]]'
     $FacetQuery = [uri]::EscapeDataString($FacetJson)
     $Offset = 0
@@ -109,6 +113,7 @@ function Add-DiscoveredMods([int]$TargetCount) {
                 $Meta = Get-Meta ([string]$Hit.project_id)
                 if ($Meta.project_type -ne 'mod') { continue }
                 if ($Meta.client_side -eq 'unsupported') { continue }
+                if ($Excluded.ContainsKey($Meta.id)) { continue }
                 if ($Resolved.ContainsKey($Meta.id)) { continue }
                 $Version = Get-Version $Meta.id @($Loader)
                 if ($null -eq $Version) { continue }
@@ -163,7 +168,7 @@ try {
     foreach ($Mod in $Manifest.required_mods) { Add-Project ([string]$Mod.project) $true }
     foreach ($Mod in $Manifest.optional_mods) { Add-Project ([string]$Mod.project) $false ([string]$Mod.version_id) }
     $MinimumModCount = if ($Manifest.minimum_mod_count) { [int]$Manifest.minimum_mod_count } else { 150 }
-    Add-DiscoveredMods $MinimumModCount
+    Add-DiscoveredMods $MinimumModCount @($Manifest.excluded_projects)
     foreach ($Pack in $Manifest.datapack_projects) {
         $Dir = if ($Pack.directory) { [string]$Pack.directory } else { 'optional_data' }
         $Required = if ($null -ne $Pack.required) { [bool]$Pack.required } else { $false }
