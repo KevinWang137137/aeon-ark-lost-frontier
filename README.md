@@ -5,7 +5,7 @@
 If you had some question or bugs, please send mail,
 My Mail: kw966686@gmail.com
 
-**v1.0.0 stable release**
+**v1.0.1 maintenance release**
 
 - Minecraft Java **26.3**
 - Fabric Loader **0.20.1**
@@ -16,9 +16,9 @@ My Mail: kw966686@gmail.com
 
 ## Download
 
-[Download AeonArk-26.3-Fabric-v1.0.0.zip](https://github.com/KevinWang137137/aeon-ark-lost-frontier/releases/download/v1.0.0/AeonArk-26.3-Fabric-v1.0.0.zip)
+[Download AeonArk-26.3-Fabric-v1.0.1.zip](https://github.com/KevinWang137137/aeon-ark-lost-frontier/releases/download/v1.0.0/AeonArk-26.3-Fabric-v1.0.0.zip)
 
-[Open the v1.0.0 release page](https://github.com/KevinWang137137/aeon-ark-lost-frontier/releases/tag/v1.0.0)
+[Open the v1.0.0 release page](https://github.com/KevinWang137137/aeon-ark-lost-frontier/releases/tag/v1.0.1)
 
 The ZIP is a complete PCL-importable client instance. It contains the resolved mod JARs, config, quest data, global packs and AEON ARK title-logo resource pack. The release workflow counted **150 actual JARs inside the ZIP** and verified the downloaded Modrinth hashes before publishing.
 
@@ -29,6 +29,11 @@ The ZIP is a complete PCL-importable client instance. It contains the resolved m
 3. Keep the internet connection available on first install so PCL can install Minecraft, Fabric and runtime libraries.
 4. Select Java 25 x64. Start with 5 GB allocated memory; this is a starting point, not a verified performance guarantee.
 5. Create a new world for testing. Do not point the instance at an existing save.
+
+## v1.0.1 compatibility fix
+
+- Pinned Sodium to `mc26.3-0.9.2-fabric` (Modrinth version ID `bAZQdGpg`) and added Iris to explicit dependency resolution, addressing the Sodium/Iris startup conflict reported in v1.0.0.
+- The Windows build now supports immutable Modrinth version pins. GitHub Actions must complete successfully before the v1.0.1 files are considered published.
 
 ## What is in the pack
 
