@@ -1,47 +1,22 @@
 {
-  "project": "方舟纪元：失落的世界",
-  "english": "Aeon Ark: The Lost Frontier",
-  "build": "1.0.1",
-  "minecraft": "26.3",
-  "loader": "Fabric",
-  "fabric_loader": "0.20.1",
-  "java": "25 (64-bit)",
-  "launcher_target": "PCL ZIP drag-and-drop import",
-  "difficulty": "标准生存",
-  "starting_style": "Dreamcraft式特殊小岛开局（候选种子，尚未游戏内验证）",
-  "seed_candidate": "3404544535694295634",
-  "spawn_candidate": {
-    "x": 704,
-    "z": 64,
-    "surface_y": 78,
-    "verified": false
-  },
-  "memory_target_gb": 5,
-  "quests": {
-    "implemented": 72,
-    "categories": 8,
-    "planned_total": 360
-  },
-  "status": "1.0.1 maintenance build: Sodium pinned to mc26.3-0.9.4-beta.2-fabric (Modrinth version B2hHu7Uv) to satisfy Sodium Extra, Reese's Sodium Options and More Culling; Iris excluded pending a formally compatible release; CI must verify 150 actual JARs and both pack formats; client launch and gameplay still require real-client verification",
-  "third_party_mod_jars_in_repository": false,
-  "worldgen": {
-    "biome_pack": "Terralith 2.6.5+26.3",
-    "enabled_by_default": false,
-    "reason": "先保证特殊小岛出生点不受未经验证的世界生成改动影响"
-  },
-  "minimum_mod_count": 150,
-  "title_logo": {
-    "resource_pack": "AeonArk_Title_Logo",
-    "texture": "assets/minecraft/textures/gui/title/minecraft.png",
-    "default_enabled": true,
-    "in_game_visual_verification": false
-  },
-  "compatibility": {
-    "sodium_version_id": "B2hHu7Uv",
-    "sodium_version": "mc26.3-0.9.4-beta.2-fabric",
-    "excluded_projects": [
-      "iris"
-    ],
-    "reason": "Iris 1.11.7 conflicts with Sodium 0.9.4-beta.2; do not include until an Iris build declaring compatibility is available."
-  }
+  "project":"方舟纪元：失落的世界",
+  "english":"Aeon Ark: The Lost Frontier",
+  "build":"1.0.2",
+  "minecraft":"26.3",
+  "loader":"Fabric",
+  "fabric_loader":"0.20.1",
+  "java":"25 (64-bit)",
+  "launcher_target":"PCL ZIP drag-and-drop import",
+  "difficulty":"标准生存",
+  "starting_style":"Dreamcraft式特殊小岛开局（候选种子，尚未游戏内验证）",
+  "seed_candidate":"3404544535694295634",
+  "spawn_candidate":{"x":704,"z":64,"surface_y":78,"verified":false},
+  "memory_target_gb":5,
+  "quests":{"implemented":72,"categories":8,"planned_total":360},
+  "status":"1.0.2 maintenance build: excludes Krypton because its login encryption Mixin Redirect conflicts with e4mc; Sodium remains pinned to mc26.3-0.9.4-beta.2-fabric and Iris remains excluded; CI must verify 150 actual JARs and both pack formats; desktop launch and gameplay still require real-client verification",
+  "third_party_mod_jars_in_repository":false,
+  "worldgen":{"biome_pack":"Terralith 2.6.5+26.3","enabled_by_default":false,"reason":"先保证特殊小岛出生点不受未经验证的世界生成改动影响"},
+  "minimum_mod_count":150,
+  "title_logo":{"resource_pack":"AeonArk_Title_Logo","texture":"assets/minecraft/textures/gui/title/minecraft.png","default_enabled":true,"in_game_visual_verification":false},
+  "compatibility":{"sodium_version_id":"B2hHu7Uv","sodium_version":"mc26.3-0.9.4-beta.2-fabric","excluded_projects":["iris","krypton"],"reason":"Iris 1.11.7 conflicts with Sodium 0.9.4-beta.2; Krypton conflicts with e4mc because both redirect the login encryption initialization method."}
 }
