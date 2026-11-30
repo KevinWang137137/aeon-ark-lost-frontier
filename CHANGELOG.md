@@ -1,24 +1,31 @@
 # Changelog
 
+## 1.0.2 — 2026-11-30
+
+- Excluded Krypton from Modrinth auto-discovery after the supplied client crash report showed its ServerLoginPacketListenerImplMixin Redirect colliding with e4mc's Redirect of the login encryption initialization method.
+- Kept e4mc enabled; this targeted fix removes Krypton rather than disabling e4mc.
+- Kept Sodium pinned to the official Modrinth Fabric 26.3 build mc26.3-0.9.4-beta.2-fabric (version ID B2hHu7Uv) for Sodium Extra, Reese's Sodium Options and More Culling.
+- Continued excluding Iris because Iris 1.11.7 conflicts with Sodium 0.9.4-beta.2.
+- CI must verify at least 150 actual JARs, downloaded-file hashes, PCL ZIP layout and MRPACK index before release.
+- This addresses the specific Krypton/e4mc crash in the supplied report; successful desktop launch and gameplay still require real-client confirmation.
+
 ## 1.0.1 — 2026-11-29
 
 - Corrected the Sodium compatibility fix after testing exposed additional hard requirements from More Culling, Reese's Sodium Options and Sodium Extra.
-- Pinned Sodium to the official Modrinth Fabric 26.3 build `mc26.3-0.9.4-beta.2-fabric` (version ID `B2hHu7Uv`), which satisfies the three add-ons' declared minimum/exact requirements.
-- Excluded Iris from the pack for this release: Iris 1.11.7 conflicts with Sodium 0.9.4-beta.2, and no formally compatible public release has been verified. Shader support is temporarily unavailable until a compatible Iris build can be validated.
-- Added an explicit project exclusion list to the auto-discovery builder so Iris cannot be silently re-added to the 150+ mod selection.
-- Added workflow concurrency cancellation to reduce overlapping release builds.
-- Both PCL MMC ZIP and Modrinth MRPACK must pass the actual JAR count, file hash, ZIP layout and MRPACK index checks before publication.
-- Desktop launch, shader support, island spawn, quest tracking and 5 GB memory performance still require real-client verification.
+- Pinned Sodium to the official Modrinth Fabric 26.3 build mc26.3-0.9.4-beta.2-fabric (version ID B2hHu7Uv).
+- Excluded Iris because Iris 1.11.7 conflicts with Sodium 0.9.4-beta.2.
+- Added explicit project exclusions to auto-discovery and workflow concurrency cancellation.
+- PCL MMC ZIP and Modrinth MRPACK must pass actual JAR count, hash, ZIP layout and index checks.
+- Desktop launch, island spawn, quest tracking and 5 GB memory performance still require real-client verification.
 
 ## 1.0.0 — 2026-11-25
 
 - First stable GitHub Release for Minecraft Java 26.3 + Fabric.
-- Build discovers compatible Modrinth projects and enforces at least 150 actual `.jar` files in the PCL ZIP.
+- Build discovers compatible Modrinth projects and enforces at least 150 actual JAR files in the PCL ZIP.
 - Downloaded mod files are verified against Modrinth SHA-512 or SHA-1 hashes.
 - Added the AEON ARK title-logo resource pack and enabled it by default for fresh instances.
-- CI validates the MMC ZIP layout, actual JAR count, logo texture path and default resource-pack setting.
-- Published PCL-importable client ZIP: `AeonArk-26.3-Fabric-v1.0.0.zip`.
-- Remaining acceptance: live main-menu visual check, PCL import on the target PC, island spawn, in-game quest tracking and memory/stability testing.
+- CI validates MMC ZIP layout, actual JAR count, logo texture path and default resource-pack setting.
+- Remaining acceptance: live main-menu visual check, PCL import, island spawn, in-game quest tracking and memory/stability testing.
 
 # 更新日志
 
