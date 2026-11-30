@@ -39,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content .github/release-version.txt -Raw).Trim()
-          if ($version -ne '1.0.1') { throw "Expected release version 1.0.1, got $version" }
+          if ($version -ne '1.0.2') { throw "Expected release version 1.0.2, got $version" }
           $pack = "release/AeonArk-26.3-Fabric-v$version.zip"
           if (!(Test-Path $pack)) { throw "Pack ZIP not found: $pack" }
           $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $pack))
@@ -88,27 +88,28 @@ jobs:
             ${{ steps.release.outputs.pack }}
             ${{ steps.release.outputs.mrpack }}
           body: |
-            # Aeon Ark: The Lost Frontier v1.0.1
+            # Aeon Ark: The Lost Frontier v1.0.2
 
             **维护更新版 · Minecraft Java 26.3 · Fabric · PCL ZIP + Modrinth MRPACK**
 
-            ## 1.0.1 修复
-            - 修复 Sodium 附属模组版本冲突：固定 Sodium 为 mc26.3-0.9.4-beta.2-fabric（Modrinth 版本 ID B2hHu7Uv），满足 Sodium Extra、Reese's Sodium Options 与 More Culling 的最低版本要求。
-            - 暂时排除 Iris：当前 Iris 1.11.7 与 Sodium 0.9.4-beta.2 的声明式兼容性冲突，且未确认有可用的正式兼容版本；着色器支持待兼容版发布后恢复。
-            - 构建器支持锁定 Modrinth 版本并排除自动发现项目，防止自动发现重新加入不兼容的 Iris。
+            ## 1.0.2 修复
+            - 排除 Krypton：崩溃报告确认其 ServerLoginPacketListenerImplMixin 与 e4mc 对同一登录加密方法的 Mixin Redirect 冲突，导致启动初始化失败。
+            - 保留 e4mc，仅移除冲突的 Krypton。
+            - Sodium 继续固定为 mc26.3-0.9.4-beta.2-fabric（Modrinth 版本 ID B2hHu7Uv）。
+            - 继续排除与当前 Sodium 版本冲突的 Iris 1.11.7。
 
-            ## 本版验收
+            ## 本版自动验收
             - Windows CI 从 Modrinth 按 Minecraft 26.3 + Fabric 条件自动发现模组与依赖。
-            - 至少 150 个实际 .jar 已下载、逐个哈希校验，并确认真实装入发布 ZIP。
-            - 发布包内含 AEON ARK 标题 Logo 资源包，options.txt 已配置在新实例中默认启用。
-            - PCL ZIP 与 Modrinth MRPACK 双格式均由发布工作流构建和检查；MRPACK 使用 Modrinth 文件 CDN URL 与 SHA 哈希引用模组，配置和资源包放入 overrides。
+            - 至少 150 个实际 .jar 下载并校验哈希，确认真实装入 PCL ZIP。
+            - 检查 PCL ZIP 结构、AEON ARK 标题资源包和默认启用配置。
+            - 检查 Modrinth MRPACK 索引、依赖版本、模组引用数量与资源包文件。
 
             ## 安装
-            1. PCL 用户下载 AeonArk-26.3-Fabric-v1.0.1.zip；Modrinth 发布使用同版本 .mrpack 文件。
-            2. 将 ZIP 拖入 PCL，导入为独立实例。若从 1.0.0 更新，请新建实例，不要把旧版本 mods 文件夹直接叠加。
+            1. PCL 用户下载 AeonArk-26.3-Fabric-v1.0.2.zip；Modrinth 用户下载同版本 .mrpack。
+            2. 将 ZIP 拖入 PCL，导入为独立实例。建议新建实例，不要把旧版本 mods 文件夹直接叠加。
             3. 首次安装保持联网，让 PCL 安装 Minecraft/Fabric 本体和运行库。
             4. 使用 Java 25 x64；内存建议先分配 5GB。
             5. 创建新世界测试，不要覆盖已有存档。
 
             ## 验证边界
-            自动化已验证实际 JAR 数量、下载哈希、ZIP 内容和标题资源包默认启用配置。当前自动化环境未完成真实桌面客户端的人工视觉验收；标题 Logo 已按 Minecraft 26.3 资源包格式打包，但请在首次启动后确认主菜单显示效果。150 个模组的内存占用和模组间运行稳定性仍需在目标电脑上实测.
+            自动化检查通过后可确认发布包结构、实际模组数量和哈希。它不能代替真实桌面客户端启动验收；请在目标电脑确认能进入主菜单、孤岛出生点、任务追踪及模组运行稳定性。
