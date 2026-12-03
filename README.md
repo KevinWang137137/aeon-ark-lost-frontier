@@ -1,72 +1,56 @@
 # Aeon Ark: The Lost Frontier
 
-**方舟纪元：失落的世界** — an original Minecraft Java adventure modpack project.
+**方舟纪元：失落的世界** — an original Minecraft Java Vanilla+ survival and exploration modpack.
 
-> Development snapshot: **v0.2.0-alpha.3** · Minecraft **26.3** · Fabric · Java 25
->
-> **Status: engineering preview, not yet launch-tested.** This repository does not claim to be a ready-to-play release.
+> Development branch: **1.1.0pre1** · Minecraft **26.3** · Fabric · Java 25  
+> **Status: build configuration in progress; no completed PCL ZIP or successful client launch is claimed.**
 
 ## Project direction
 
-A vanilla-inspired survival and exploration pack that begins on a small, isolated island. Players gradually explore new biomes and ruins, establish farms and workshops, discover arcane tools, recover the lost Ark civilization's archives, and eventually choose among multiple endings.
+AEON ARK takes Better MC 5 (BMC5) as a design reference, not as content to copy. The goal is a richer, recognizably vanilla Minecraft survival experience with expanded exploration, creatures, structures, food, building materials, useful utilities, and a quest book that guides without forcing long tutorials.
 
-Design priorities:
+- Normal Overworld survival start; no mandatory island, raft, or skyblock start.
+- Fabric only; the original AEON ARK launcher and its behavior are preserved.
+- Independent mod-focused quest lines converge into AEON ARK milestones.
+- Exploration, collection, farming, building, and optional systems are central.
+- Keep boss density low and avoid Expert-style recipe complexity.
+- Select optional world-generation mods only after combination testing.
 
-- Dreamcraft-style special island start; standard Survival difficulty.
-- Chapter-based Chinese quest book, independent mod-focused quest lines, and converging story milestones.
-- New biomes, creatures, structures, food, machines and magic while keeping the visual style close to vanilla.
-- Few major boss encounters; exploration and collection are the main progression drivers.
-- Target memory allocation around 5 GB, subject to real-world testing.
-
-## Current baseline
+## Current target
 
 | Component | Target |
 |---|---|
-| Minecraft Java | 26.3 (latest stable line verified for this snapshot) |
-| Mod loader | Fabric Loader 0.20.1 |
-| Fabric API | 0.166.2+26.3 |
+| Minecraft Java | 26.3 |
+| Mod loader | Fabric Loader 0.20.1 (subject to final compatibility verification) |
 | Java | 25 x64 |
-| Launcher target | PCL / PCL2 local-instance installation |
-| Current authored quests | 72 across 8 categories |
-| Long-term quest target | 360+ |
+| Import format | One PCL-compatible MMC ZIP |
+| Quest content | 72 authored quests in 8 categories (static validation is not in-game validation) |
+| Mod count | Report actual resolved JARs; no arbitrary 150-JAR threshold |
 
-## Download the source snapshot
+## Build on Windows
 
-[Open the v0.2.0-alpha.3 GitHub pre-release](https://github.com/KevinWang137137/aeon-ark-lost-frontier/releases/tag/v0.2.0-alpha.3) and download **AeonArk-0.2.0-alpha.3-Source.zip**.
+1. Install a compatible Java 25 x64 runtime.
+2. Extract or clone this repository on a Windows machine with internet access.
+3. Run `Build_PCL整合包.bat`.
+4. The PowerShell builder resolves Minecraft 26.3 Fabric files from Modrinth, recursively resolves required dependencies, downloads files, and validates the supplied SHA-1/SHA-512 hashes.
+5. The output ZIP is written to `release/`. Import that ZIP into PCL as a local instance.
 
-The bundle contains the authored quest data bundle, configuration, mod source list, Windows PowerShell build script, quest validator, and project notes. It **does not contain third-party mod JARs**. The build script resolves compatible files from Modrinth on a Windows machine and validates downloaded hashes. This is a source-only engineering preview, not a prebuilt playable pack.
+A required project or dependency that cannot be resolved stops the build. Optional projects that cannot be resolved are skipped with a warning. Read the resolution report and warnings before treating the result as complete.
 
-## Local validation
+## Verification boundary
 
-Run from the extracted project directory:
+**Implemented in the repository:** mod source manifest, PCL ZIP builder, quest bundle expansion, quest static validator, 72 quest definitions, and project documentation.
 
-```powershell
-python scripts/validate_quests.py
-```
+**Not claimed as completed:** an actual downloaded mod set, a finished PCL ZIP, a successful PCL import, client launch, world-generation compatibility, in-game quest triggering, save/reload stability, or performance testing. These require executing the build and game on a Windows environment.
 
-This expands `quest-data/quests.json.gz.b64` when needed, then checks the quest JSON structure, supported objective/reward types and required fields, prerequisite references, and the 26.3 datapack metadata. It is a static check only; it does not prove that the game launches or that each objective registers in-game.
-
-On Windows, run `Build_PCL整合包.bat`. The build first expands the tracked quest bundle using `scripts/expand_quest_bundle.ps1`, then to resolve/download the selected 26.3 Fabric mod files and build a local complete-files ZIP plus an `.mrpack` index. Use Java 25 x64 and test in a new PCL instance. The small-island seed is still a candidate and must be validated in-game.
-
-## Current verification boundary
-
-**Passed:** 72 quest files parse; 8 categories present; all quest prerequisites resolve; supported JustQuests fields pass static validation; archive integrity check passes.
-
-**Not yet performed:** Windows download/build execution, full dependency-resolution run, PCL import, Minecraft client launch, world creation, island spawn verification, per-quest in-game objective checks, and 5 GB performance/stability testing.
-
-See [`docs/技术核验记录.md`](docs/技术核验记录.md), [`docs/V0.2.0-alpha.3更新说明.md`](docs/V0.2.0-alpha.3更新说明.md), and [`CHANGELOG.md`](CHANGELOG.md).
+See [the first-round mod audit](docs/模组筛选记录_第一轮.md), [the redesign specification](docs/BMC5_VANILLA_PLUS_REDESIGN.md), and [the development roadmap](docs/下一步开发路线.md).
 
 ---
 
 # 中文说明
 
-这是《方舟纪元：失落的世界》的正式开发仓库。当前是 **V0.2.0-alpha.3 工程预览版**，不是已通过客户端测试的可玩发行版。
+《方舟纪元：失落的世界》1.1.0pre1 正在转向 BMC5 风格的原版增强生存与探索整合包。BMC5 仅作为设计参考，不复制其整合包文件或品牌内容。
 
-本次源代码包有 72 条原创任务、8 个任务分类、任务前置链、模组清单、PCL 本地构建脚本与静态校验脚本。目标为 Minecraft Java 26.3 + Fabric + Java 25，Dreamcraft 式特殊小岛开局、标准生存难度。
+本分支采用 Minecraft Java 26.3 + Fabric，保留原 AEON ARK 启动器和 PCL 单 ZIP 导入形式。开局为普通主世界生存，不再强制特殊小岛、木筏或空岛。重点是丰富群系、结构、生物、食物、建筑材料和探索内容，同时保留清晰任务线、低 Boss 密度和直观配方。
 
-本次会话附带的 source ZIP 解压后，请按 `README_先看这里.md` 操作。第三方模组 JAR 不随仓库重打包；Windows 构建脚本会从 Modrinth 官方项目记录下载并校验文件。启动、岛屿生成、任务实测和性能测试尚未完成。
-
-## 1.0.0 正式版准备
-本分支用于准备 AEON ARK 1.0.0。目标包括至少 150 个实际模组 JAR（含依赖）、Jade HUD，以及 AEON ARK 标题资源包。
-
-当前状态：仅完成源码配置与构建门槛准备；150 个 JAR、PCL 导入、客户端启动、标题显示和游戏内功能仍待验证。通过验收前不会创建正式版 Release。
+Windows 联网环境下运行 `Build_PCL整合包.bat`，脚本会下载并校验模组及必需依赖，生成 PCL 可导入 ZIP。**当前仓库只包含构建配置和源文件；尚未声称已生成可玩的整合包，也未完成 PCL 导入、客户端启动或游戏内验收。**
