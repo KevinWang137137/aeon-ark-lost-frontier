@@ -46,7 +46,7 @@ jobs:
 
       - name: Download mods, resolve dependencies and build PCL ZIP
         shell: pwsh
-        run: ./Build_PCL整合包.bat
+        run: ./scripts/build_pack.ps1
 
       - name: Verify output exists
         shell: pwsh
