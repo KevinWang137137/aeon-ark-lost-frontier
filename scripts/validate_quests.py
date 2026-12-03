@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Offline static validator for Aeon Ark's JustQuests datapack."""
 from __future__ import annotations
-import base64, gzip, json
+import base64, gzip, json, sys
+
+# GitHub-hosted Windows runners may default to cp1252; quest reports contain Chinese text.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from collections import Counter
 from pathlib import Path
 
