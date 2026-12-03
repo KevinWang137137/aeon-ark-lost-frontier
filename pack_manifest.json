@@ -3,8 +3,8 @@
   "english": "Aeon Ark: The Lost Frontier",
   "build": "1.1.0pre1",
   "minecraft": "26.3",
-  "loader": "To be selected after compatibility audit (Fabric / NeoForge)",
-  "java": "25 (64-bit)",
+  "loader": "Fabric",
+  "java": "Select Java runtime required by target Minecraft version",
   "launcher_target": "PCL ZIP drag-and-drop import",
   "difficulty": "标准生存",
   "starting_style": "Standard Overworld survival; no forced island or skyblock start",
@@ -40,13 +40,27 @@
       "New items, equipment, building blocks and food",
       "Useful quality-of-life features",
       "Performance and shader compatibility",
-      "Quest book that guides without forcing long tutorials"
+      "Quest book that guides without forcing long tutorials",
+      "Custom AEON ARK Fabric mods for unique mechanics, items, blocks, mobs, world features and integration"
     ],
     "exclusions": [
       "No skyblock or mandatory isolated-island start",
       "No direct copy of BMC5 modpack files or branding",
       "Avoid excessive boss density and Expert-style recipe complexity"
     ],
-    "mod_policy": "Existing mod list is provisional; mods may be added, removed or replaced based on quality, compatibility, redundancy and gameplay fit"
+    "mod_policy": "Fabric-only. Existing mods may be added, removed or replaced based on quality, compatibility, redundancy and gameplay fit. Custom mods are developed specifically for AEON ARK and must not duplicate existing mod functionality."
+  },
+  "fabric_loader": "Select latest stable Fabric Loader compatible with target Minecraft version after mod audit",
+  "custom_mods": {
+    "platform": "Fabric",
+    "strategy": "Build a small set of focused, original AEON ARK mods rather than one monolithic mod; split by feature domain when it improves maintainability.",
+    "initial_candidates": [
+      "AEON ARK Core (shared registries, tags, configuration and compatibility hooks)",
+      "AEON ARK World (Overworld exploration features and world-generation integration)",
+      "AEON ARK Creatures (original creatures and behaviors)",
+      "AEON ARK Relics (unique items, equipment and progression hooks)",
+      "AEON ARK Structures (original structures and loot integration)"
+    ],
+    "status": "Design stage; no custom mod JARs are claimed as implemented or tested"
   }
 }
