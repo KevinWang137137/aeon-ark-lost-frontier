@@ -6,7 +6,7 @@ $Game = '26.3'
 $Loader = 'fabric'
 $LoaderVersion = '0.20.1'
 $PackVersion = (Get-Content (Join-Path $Root '.github/release-version.txt') -Raw).Trim()
-if ($PackVersion -notmatch '^\d+\.\d+\.\d+(-?[0-9A-Za-z][0-9A-Za-z.-]*)? { throw "无效的发布版本号：$PackVersion" }
+if ($PackVersion -notmatch '^\d+\.\d+\.\d+(-?[0-9A-Za-z][0-9A-Za-z.-]*)?$') { throw "无效的发布版本号：$PackVersion" }
 $Out = Join-Path $Root 'release'
 $Stage = Join-Path $Root '.build_full_pack'
 $GameRoot = Join-Path $Stage '.minecraft'
