@@ -1,33 +1,52 @@
 {
   "project": "方舟纪元：失落的世界",
   "english": "Aeon Ark: The Lost Frontier",
-  "build": "1.0.0",
+  "build": "1.1.0pre1",
   "minecraft": "26.3",
-  "loader": "Fabric",
-  "fabric_loader": "0.20.1",
+  "loader": "To be selected after compatibility audit (Fabric / NeoForge)",
   "java": "25 (64-bit)",
   "launcher_target": "PCL ZIP drag-and-drop import",
   "difficulty": "标准生存",
-  "starting_style": "Dreamcraft式特殊小岛开局（候选种子，尚未游戏内验证）",
-  "seed_candidate": "3404544535694295634",
-  "spawn_candidate": {"x": 704, "z": 64, "surface_y": 78, "verified": false},
-  "memory_target_gb": 5,
-  "quests": {"implemented": 72, "categories": 8, "planned_total": 360},
-  "status": "正式版构建准备中；模组数量、客户端启动与游戏内功能尚未验收",
+  "starting_style": "Standard Overworld survival; no forced island or skyblock start",
+  "memory_target_gb": null,
+  "quests": {
+    "implemented": 72,
+    "categories": 8,
+    "planned_total": 360,
+    "review_required": true
+  },
+  "status": "BMC5-inspired Vanilla+ redesign in progress; mod list, loader compatibility, client launch and gameplay require validation",
   "third_party_mod_jars_in_repository": false,
   "worldgen": {
-    "biome_pack": "Terralith 2.6.5+26.3",
-    "enabled_by_default": false,
-    "reason": "先保证特殊小岛出生点不受未经验证的世界生成改动影响"
+    "direction": "Overhauled but vanilla-coherent Overworld, Nether and End generation; selected only after compatibility and performance testing"
   },
   "mod_count_target": {
-    "minimum": 150,
-    "counting": "实际装入 .minecraft/mods 的 JAR，包含自动解析依赖",
+    "minimum": null,
+    "counting": "Final installed mod JAR count will be reported after dependency resolution",
     "verified": false
   },
   "title_screen": {
     "logo_text": "AEON ARK",
     "implementation": "resource pack override of assets/minecraft/textures/gui/title/minecraft.png",
     "verified_in_game": false
+  },
+  "design_direction": {
+    "inspiration": "Better MC 5 (BMC5), used as a design reference only",
+    "pillars": [
+      "Vanilla+ survival first",
+      "Expanded world generation and exploration",
+      "Large variety of structures and dungeons",
+      "New mobs and creatures",
+      "New items, equipment, building blocks and food",
+      "Useful quality-of-life features",
+      "Performance and shader compatibility",
+      "Quest book that guides without forcing long tutorials"
+    ],
+    "exclusions": [
+      "No skyblock or mandatory isolated-island start",
+      "No direct copy of BMC5 modpack files or branding",
+      "Avoid excessive boss density and Expert-style recipe complexity"
+    ],
+    "mod_policy": "Existing mod list is provisional; mods may be added, removed or replaced based on quality, compatibility, redundancy and gameplay fit"
   }
 }
