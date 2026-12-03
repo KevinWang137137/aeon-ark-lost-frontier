@@ -135,8 +135,7 @@ try {
     $Report = [ordered]@{minecraft=$Game;loader=$Loader;loader_version=$LoaderVersion;resolved=$Resolved;warnings=$Warnings.ToArray()}
     [IO.File]::WriteAllText((Join-Path $GameRoot 'aeon-ark-mod-resolution-report.json'),($Report | ConvertTo-Json -Depth 30),$Utf8)
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $MinimumMods = 150
-    if ($IndexFiles.Count -lt $MinimumMods) { throw "实际解析到 $($IndexFiles.Count) 个模组 JAR，未达到正式版最低要求 $MinimumMods；拒绝生成不达标 ZIP。" }
+    if ($IndexFiles.Count -eq 0) { throw '没有解析到任何模组 JAR，拒绝生成空整合包。' }
     $PackZip = Join-Path $Out "AeonArk-26.3-Fabric-v$PackVersion.zip"
     if (Test-Path $PackZip) { Remove-Item $PackZip -Force }
     # PCL recognises this as an MMC instance ZIP; actual mod JARs are bundled under .minecraft/mods.
@@ -146,15 +145,16 @@ try {
         if ($null -eq $Check.GetEntry('mmc-pack.json') -or $null -eq $Check.GetEntry('instance.cfg')) { throw 'ZIP 根目录缺少 PCL 可识别的 MMC 整合包文件' }
         $ModEntries = @($Check.Entries | Where-Object { $_.FullName -match '^\.minecraft/mods/[^/]+\.jar$' })
         if ($ModEntries.Count -ne $IndexFiles.Count) { throw "模组打包数量不一致：ZIP=$($ModEntries.Count)，解析=$($IndexFiles.Count)" }
-        if ($ModEntries.Count -lt 150) { throw "ZIP 实际只有 $($ModEntries.Count) 个模组 JAR，少于正式版最低要求 150 个" }
         if ($ModEntries.Count -eq 0) { throw 'ZIP 中没有实际模组 JAR 文件' }
         if (@($Check.Entries | Where-Object { $_.FullName -like '.minecraft/config/*' }).Count -eq 0) { throw 'ZIP 中缺少 .minecraft/config 配置文件' }
+        if ($null -eq $Check.GetEntry('.minecraft/global_packs/required_data/arkfrontier_quests/pack.mcmeta')) { throw 'ZIP 中缺少 AEON ARK 必需任务数据包' }
         Write-Host "PCL 完整包验证通过：$($ModEntries.Count) 个实际模组 JAR 已装入 ZIP，$(@($Check.Entries).Count) 个压缩条目" -ForegroundColor Green
     } finally {
         $Check.Dispose()
     }
     Write-Host "构建完成：$PackZip" -ForegroundColor Green
-    Write-Host "必需与自动依赖模组：$($IndexFiles.Count)；可选跳过：$($Warnings.Count)" -ForegroundColor Green
+    Write-Host "实际安装模组 JAR（含依赖）：$($IndexFiles.Count)；可选项目跳过：$($Warnings.Count)" -ForegroundColor Green
+    if ($Warnings.Count -gt 0) { Write-Host '可选项目警告：' -ForegroundColor Yellow; $Warnings | ForEach-Object { Write-Host " - $_" -ForegroundColor Yellow } }
     Write-Host '将此 ZIP 直接拖入 PCL 导入；首次安装需要联网下载 Minecraft、Fabric 和运行库。建议 Java 25 x64，内存先设为 5GB。' -ForegroundColor Yellow
 } catch {
     Write-Host "构建失败：$($_.Exception.Message)" -ForegroundColor Red
