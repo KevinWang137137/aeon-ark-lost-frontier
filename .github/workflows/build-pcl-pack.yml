@@ -1,0 +1,67 @@
+name: Build AEON ARK PCL Pack
+
+on:
+  push:
+    branches:
+      - release/1.1.0pre1
+    paths:
+      - 'modpack_sources.json'
+      - 'scripts/**'
+      - 'global_packs/**'
+      - 'quest-data/**'
+      - 'config/**'
+      - 'Build_PCL整合包.bat'
+      - '.github/workflows/build-pcl-pack.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aeon-ark-pcl-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Validate authored quests
+        shell: pwsh
+        run: python scripts/validate_quests.py
+
+      - name: Download mods, resolve dependencies and build PCL ZIP
+        shell: pwsh
+        run: ./Build_PCL整合包.bat
+
+      - name: Verify output exists
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem release -Filter '*.zip' -File | Select-Object -First 1
+          if (-not $zip) { throw 'PCL ZIP was not generated.' }
+          Get-FileHash $zip.FullName -Algorithm SHA256 | Format-List
+          Write-Host "Built: $($zip.FullName), size: $($zip.Length) bytes"
+
+      - name: Upload PCL ZIP and resolution report
+        uses: actions/upload-artifact@v4
+        with:
+          name: AEON-ARK-1.1.0pre1-PCL-Windows
+          path: |
+            release/*.zip
+            .build_full_pack/.minecraft/aeon-ark-mod-resolution-report.json
+          if-no-files-found: error
+          retention-days: 14
