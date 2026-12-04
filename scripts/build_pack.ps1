@@ -175,7 +175,12 @@ try {
 
     $MrCheck = [IO.Compression.ZipFile]::OpenRead($PackMrpack)
     try {
-        if ($null -eq $MrCheck.GetEntry('modrinth.index.json') -or $null -eq $MrCheck.GetEntry('overrides/config')) { throw 'MRPACK 缺少 manifest 或 overrides/config' }
+        if ($null -eq $MrCheck.GetEntry('modrinth.index.json')) { throw 'MRPACK 缺少 modrinth.index.json' }
+        # ZIP archives do not need explicit directory entries; validate actual files beneath each path.
+        $OverrideEntries = @($MrCheck.Entries | Where-Object { $_.FullName -like 'overrides/*' })
+        if ($OverrideEntries.Count -eq 0) { throw 'MRPACK 缺少 overrides 内容' }
+        if (@($OverrideEntries | Where-Object { $_.FullName -like 'overrides/config/*' }).Count -eq 0) { throw 'MRPACK 缺少 overrides/config 配置文件' }
+        if ($null -eq ($OverrideEntries | Where-Object { $_.FullName -eq 'overrides/global_packs/required_data/arkfrontier_quests/pack.mcmeta' } | Select-Object -First 1)) { throw 'MRPACK 缺少 AEON ARK 必需任务数据包' }
         $IndexEntry = $MrCheck.GetEntry('modrinth.index.json')
         $Reader = New-Object IO.StreamReader($IndexEntry.Open())
         try { $MrIndex = $Reader.ReadToEnd() | ConvertFrom-Json } finally { $Reader.Dispose() }
