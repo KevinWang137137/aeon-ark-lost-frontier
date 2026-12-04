@@ -60,7 +60,7 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
     $Client = if ($Meta.client_side -eq 'unsupported') { 'unsupported' } elseif ($Optional) { 'optional' } elseif ($Meta.client_side) { $Meta.client_side } else { 'required' }
     $Server = if ($Meta.server_side -eq 'unsupported') { 'unsupported' } elseif ($Optional) { 'optional' } elseif ($Meta.server_side) { $Meta.server_side } else { 'required' }
     Download-Verified $File (Join-Path $ModsDir $File.filename)
-    $IndexFiles.Add([ordered]@{filename=$File.filename;version=$Version.version_number;project=$Meta.id;sha1=$File.hashes.sha1;sha512=$File.hashes.sha512;size=[long]$File.size;url=$File.url})
+    $IndexFiles.Add([ordered]@{filename=$File.filename;version=$Version.version_number;project=$Meta.id;sha1=$File.hashes.sha1;sha512=$File.hashes.sha512;size=[long]$File.size;url=$File.url;client=$Client;server=$Server})
     $Resolved[$Meta.id] = @{name=$Meta.title;version=$Version.version_number;filename=$File.filename;version_id=$Version.id}
     Write-Host "[MOD] $($Meta.title) -> $($Version.version_number)" -ForegroundColor Green
     foreach ($Dep in @($Version.dependencies)) {
@@ -158,7 +158,7 @@ try {
         $Hashes = [ordered]@{}
         if ($_.sha1) { $Hashes.sha1 = $_.sha1 }
         if ($_.sha512) { $Hashes.sha512 = $_.sha512 }
-        [ordered]@{path=("mods/" + $_.filename);hashes=$Hashes;downloads=@($_.url);fileSize=[long]$_.size;env=[ordered]@{client='required';server='required'}}
+        [ordered]@{path=("mods/" + $_.filename);hashes=$Hashes;downloads=@($_.url);fileSize=[long]$_.size;env=[ordered]@{client=$_.client;server=$_.server}}
     })
     $MrpackManifest = [ordered]@{
         formatVersion=1
