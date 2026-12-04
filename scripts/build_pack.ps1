@@ -57,6 +57,14 @@ function Download-Verified($File,[string]$Path) {
     } else { throw "Modrinth 未提供哈希：$($File.filename)" }
 }
 function Add-Version($Meta,$Version,[bool]$Optional = $false) {
+    # Required dependencies can arrive with an exact Modrinth version_id, bypassing Get-Version.
+    # Enforce the Keybindery-compatible MenuKit pin here as well, before downloading or recording it.
+    if ($Meta.id -eq '3vGajyPr' -and $Version.version_number -ne '7.5.1+26.3') {
+        $PinnedMenuKit = Get-Version $Meta.id @($Loader)
+        if ($null -eq $PinnedMenuKit) { throw 'MenuKit 7.5.1+26.3 pin is unavailable for Minecraft 26.3 / Fabric.' }
+        Write-Host "[PIN] MenuKit dependency override: $($Version.version_number) -> $($PinnedMenuKit.version_number)" -ForegroundColor Yellow
+        $Version = $PinnedMenuKit
+    }
     if ($Resolved.ContainsKey($Meta.id)) { return }
     if (-not ($Version.game_versions -contains $Game) -or -not ($Version.loaders -contains $Loader)) { throw "$($Meta.title) 的依赖版本不支持 $Game / $Loader" }
     $File = Get-File $Version '.jar'
