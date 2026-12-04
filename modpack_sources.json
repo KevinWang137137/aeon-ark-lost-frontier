@@ -6,7 +6,8 @@
   "required_mods": [
     {
       "project": "fabric-api",
-      "purpose": "Fabric基础API"
+      "purpose": "Fabric基础API",
+      "version_id": "MkVuWdxf"
     },
     {
       "project": "justquests",
