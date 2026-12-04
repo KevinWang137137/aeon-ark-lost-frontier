@@ -61,6 +61,8 @@ function Download-Verified($File,[string]$Path) {
     } else { throw "Modrinth 未提供哈希：$($File.filename)" }
 }
 function Add-Version($Meta,$Version,[bool]$Optional = $false) {
+    # Never allow Iris into this pack, including transitive required dependencies.
+    if ($Meta.slug -eq 'iris' -or $Meta.id -eq 'YL57xq9U') { throw 'Iris is explicitly excluded from AEON ARK.' }
     # Required dependencies can arrive with an exact Modrinth version_id, bypassing Get-Version.
     # Enforce the Keybindery-compatible MenuKit pin here as well, before downloading or recording it.
     if ($Meta.id -eq '3vGajyPr' -and $Version.version_number -ne '7.5.1+26.3') {
@@ -237,7 +239,7 @@ try {
         game='minecraft'
         versionId=$PackVersion
         name='AEON ARK - The Lost Frontier'
-        summary='AEON ARK 1.1.0pre1 - Minecraft 26.3 Fabric adventure and exploration modpack.'
+        summary='AEON ARK 1.1.0pre2 - Minecraft 26.3 Fabric adventure and exploration modpack; Sodium included, Iris excluded.'
         files=$MrpackFiles
         dependencies=[ordered]@{'minecraft'=$Game;'fabric-loader'=$LoaderVersion}
     }
