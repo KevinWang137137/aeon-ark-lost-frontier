@@ -16,7 +16,8 @@
     },
     {
       "project": "globalpacks",
-      "purpose": "每个新世界自动加载实例级任务数据包"
+      "purpose": "每个新世界自动加载实例级任务数据包",
+      "version_id": "HHR9g342"
     },
     {
       "project": "farmers-delight-refabricated",
