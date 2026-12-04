@@ -30,9 +30,12 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
     $Versions = @(Invoke-RestMethod "$Api/project/$Project/version?game_versions=$Games&loaders=$Loaders" -TimeoutSec 45)
     if ($Versions.Count -eq 0) { return $null }
     if ($Project -eq '3vGajyPr') {
-        $PinnedMatches = @($Versions | Where-Object { $_.version_number -eq '7.5.1+26.3' })
-        if ($PinnedMatches.Count -eq 0) { throw 'MenuKit 7.5.1+26.3 pin is unavailable for Minecraft 26.3 / Fabric.' }
-        $Selected = $PinnedMatches[0]
+        # Resolve the exact published Modrinth version ID; do not rely on list filtering or ordering.
+        $Selected = Invoke-RestMethod "$Api/version/Cot6K42R" -TimeoutSec 45
+        if ($Selected.project_id -ne '3vGajyPr' -or $Selected.version_number -ne '7.5.1+26.3' -or
+            -not ($Selected.game_versions -contains $Game) -or -not ($Selected.loaders -contains $Loader)) {
+            throw 'Pinned MenuKit version Cot6K42R failed project/version/game/loader validation.'
+        }
         return $Selected
     }
     $Sorted = @($Versions | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true})
@@ -60,8 +63,11 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
     # Required dependencies can arrive with an exact Modrinth version_id, bypassing Get-Version.
     # Enforce the Keybindery-compatible MenuKit pin here as well, before downloading or recording it.
     if ($Meta.id -eq '3vGajyPr' -and $Version.version_number -ne '7.5.1+26.3') {
-        $PinnedMenuKit = Get-Version $Meta.id @($Loader)
-        if ($null -eq $PinnedMenuKit -or $PinnedMenuKit.version_number -ne '7.5.1+26.3') { throw 'MenuKit pin resolution did not return exactly 7.5.1+26.3.' }
+        $PinnedMenuKit = Invoke-RestMethod "$Api/version/Cot6K42R" -TimeoutSec 45
+        if ($PinnedMenuKit.project_id -ne '3vGajyPr' -or $PinnedMenuKit.version_number -ne '7.5.1+26.3' -or
+            -not ($PinnedMenuKit.game_versions -contains $Game) -or -not ($PinnedMenuKit.loaders -contains $Loader)) {
+            throw 'Pinned MenuKit version Cot6K42R failed validation; refusing incompatible package.'
+        }
         Write-Host "[PIN] MenuKit dependency override: $($Version.version_number) -> $($PinnedMenuKit.version_number)" -ForegroundColor Yellow
         $Version = $PinnedMenuKit
     }
