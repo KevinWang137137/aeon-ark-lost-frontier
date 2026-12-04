@@ -52,9 +52,13 @@ jobs:
         shell: pwsh
         run: |
           $zip = Get-ChildItem release -Filter '*.zip' -File | Select-Object -First 1
+          $mrpack = Get-ChildItem release -Filter '*.mrpack' -File | Select-Object -First 1
           if (-not $zip) { throw 'PCL ZIP was not generated.' }
+          if (-not $mrpack) { throw 'Modrinth MRPACK was not generated.' }
           Get-FileHash $zip.FullName -Algorithm SHA256 | Format-List
+          Get-FileHash $mrpack.FullName -Algorithm SHA256 | Format-List
           Write-Host "Built: $($zip.FullName), size: $($zip.Length) bytes"
+          Write-Host "Built: $($mrpack.FullName), size: $($mrpack.Length) bytes"
 
       - name: Read release version
         id: version
@@ -69,6 +73,7 @@ jobs:
           name: AEON-ARK-1.1.0pre1-PCL-Windows
           path: |
             release/*.zip
+            release/*.mrpack
             .build_full_pack/.minecraft/aeon-ark-mod-resolution-report.json
           if-no-files-found: error
           retention-days: 14
@@ -81,4 +86,6 @@ jobs:
           target_commitish: ${{ github.sha }}
           prerelease: true
           generate_release_notes: true
-          files: release/*.zip
+          files: |
+            release/*.zip
+            release/*.mrpack
