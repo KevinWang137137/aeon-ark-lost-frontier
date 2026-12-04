@@ -1,7 +1,7 @@
 {
   "project": "方舟纪元：失落的世界",
   "english": "Aeon Ark: The Lost Frontier",
-  "build": "1.1.0pre1",
+  "build": "1.1.0pre2",
   "minecraft": "26.3",
   "loader": "Fabric",
   "java": "Select Java runtime required by target Minecraft version",
@@ -21,8 +21,8 @@
     "direction": "Overhauled but vanilla-coherent Overworld, Nether and End generation; selected only after compatibility and performance testing"
   },
   "mod_count_target": {
-    "minimum": null,
-    "counting": "Final installed mod JAR count will be reported after dependency resolution",
+    "minimum": 300,
+    "counting": "Actual distinct installed mod JAR files in .minecraft/mods, including required dependencies; duplicates and metadata entries are not counted.",
     "verified": false
   },
   "title_screen": {
@@ -46,7 +46,8 @@
     "exclusions": [
       "No skyblock or mandatory isolated-island start",
       "No direct copy of BMC5 modpack files or branding",
-      "Avoid excessive boss density and Expert-style recipe complexity"
+      "Avoid excessive boss density and Expert-style recipe complexity",
+      "Iris Shaders is excluded from pre2; Sodium is included and required."
     ],
     "mod_policy": "Fabric-only. Existing mods may be added, removed or replaced based on quality, compatibility, redundancy and gameplay fit. Custom mods are developed specifically for AEON ARK and must not duplicate existing mod functionality."
   },
