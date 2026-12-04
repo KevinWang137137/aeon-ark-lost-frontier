@@ -29,15 +29,15 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
     $Loaders = [uri]::EscapeDataString('["' + ($Platforms -join '","') + '"]')
     $Versions = @(Invoke-RestMethod "$Api/project/$Project/version?game_versions=$Games&loaders=$Loaders" -TimeoutSec 45)
     if ($Versions.Count -eq 0) { return $null }
-
-    # Keybindery 1.5.x declares MenuKit >=7.4.0 <8.0.0.
-    # Do not let the resolver silently pick the incompatible 8.x major release.
     if ($Project -eq '3vGajyPr') {
-        $Pinned = $Versions | Where-Object { $_.version_number -eq '7.5.1+26.3' } | Select-Object -First 1
-        if ($null -eq $Pinned) { throw 'MenuKit 7.5.1+26.3 pin is unavailable for Minecraft 26.3 / Fabric.' }
-        return $Pinned
+        $PinnedMatches = @($Versions | Where-Object { $_.version_number -eq '7.5.1+26.3' })
+        if ($PinnedMatches.Count -eq 0) { throw 'MenuKit 7.5.1+26.3 pin is unavailable for Minecraft 26.3 / Fabric.' }
+        $Selected = $PinnedMatches[0]
+        return $Selected
     }
-    return ($Versions | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true} | Select-Object -First 1)
+    $Sorted = @($Versions | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true})
+    $Selected = $Sorted[0]
+    return $Selected
 }
 function Get-File($Version,[string]$Extension) {
     $File = $Version.files | Where-Object { $_.primary -eq $true -and $_.filename.ToLower().EndsWith($Extension) } | Select-Object -First 1
@@ -61,10 +61,11 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
     # Enforce the Keybindery-compatible MenuKit pin here as well, before downloading or recording it.
     if ($Meta.id -eq '3vGajyPr' -and $Version.version_number -ne '7.5.1+26.3') {
         $PinnedMenuKit = Get-Version $Meta.id @($Loader)
-        if ($null -eq $PinnedMenuKit) { throw 'MenuKit 7.5.1+26.3 pin is unavailable for Minecraft 26.3 / Fabric.' }
+        if ($null -eq $PinnedMenuKit -or $PinnedMenuKit.version_number -ne '7.5.1+26.3') { throw 'MenuKit pin resolution did not return exactly 7.5.1+26.3.' }
         Write-Host "[PIN] MenuKit dependency override: $($Version.version_number) -> $($PinnedMenuKit.version_number)" -ForegroundColor Yellow
         $Version = $PinnedMenuKit
     }
+    if ($Meta.id -eq '3vGajyPr' -and $Version.version_number -ne '7.5.1+26.3') { throw 'Refusing to package incompatible MenuKit version.' }
     if ($Resolved.ContainsKey($Meta.id)) { return }
     if (-not ($Version.game_versions -contains $Game) -or -not ($Version.loaders -contains $Loader)) { throw "$($Meta.title) 的依赖版本不支持 $Game / $Loader" }
     $File = Get-File $Version '.jar'
