@@ -60,7 +60,7 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
     $Client = if ($Meta.client_side -eq 'unsupported') { 'unsupported' } elseif ($Optional) { 'optional' } elseif ($Meta.client_side) { $Meta.client_side } else { 'required' }
     $Server = if ($Meta.server_side -eq 'unsupported') { 'unsupported' } elseif ($Optional) { 'optional' } elseif ($Meta.server_side) { $Meta.server_side } else { 'required' }
     Download-Verified $File (Join-Path $ModsDir $File.filename)
-    $IndexFiles.Add([ordered]@{filename=$File.filename;version=$Version.version_number;project=$Meta.id;sha1=$File.hashes.sha1;sha512=$File.hashes.sha512;size=[long]$File.size})
+    $IndexFiles.Add([ordered]@{filename=$File.filename;version=$Version.version_number;project=$Meta.id;sha1=$File.hashes.sha1;sha512=$File.hashes.sha512;size=[long]$File.size;url=$File.url})
     $Resolved[$Meta.id] = @{name=$Meta.title;version=$Version.version_number;filename=$File.filename;version_id=$Version.id}
     Write-Host "[MOD] $($Meta.title) -> $($Version.version_number)" -ForegroundColor Green
     foreach ($Dep in @($Version.dependencies)) {
@@ -137,9 +137,52 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     if ($IndexFiles.Count -eq 0) { throw '没有解析到任何模组 JAR，拒绝生成空整合包。' }
     $PackZip = Join-Path $Out "AeonArk-26.3-Fabric-v$PackVersion.zip"
+    $PackMrpack = Join-Path $Out "AeonArk-26.3-Fabric-v$PackVersion.mrpack"
     if (Test-Path $PackZip) { Remove-Item $PackZip -Force }
-    # PCL recognises this as an MMC instance ZIP; actual mod JARs are bundled under .minecraft/mods.
+    if (Test-Path $PackMrpack) { Remove-Item $PackMrpack -Force }
+
+    # PCL import package: all mod JARs bundled under .minecraft/mods.
     [IO.Compression.ZipFile]::CreateFromDirectory($Stage,$PackZip,[IO.Compression.CompressionLevel]::Optimal,$false)
+
+    # Modrinth .mrpack: mods are referenced by verified Modrinth download URLs;
+    # user-authored configs, quests and datapacks are included in overrides.
+    $MrpackStage = Join-Path $Root '.build_mrpack'
+    if (Test-Path $MrpackStage) { Remove-Item $MrpackStage -Recurse -Force }
+    $Overrides = Join-Path $MrpackStage 'overrides'
+    New-Item -ItemType Directory -Force -Path $Overrides | Out-Null
+    foreach ($Folder in @('config','global_packs','resourcepacks','shaderpacks','defaultconfigs','kubejs','scripts')) {
+        $Source = Join-Path $GameRoot $Folder
+        if (Test-Path $Source) { Copy-Item $Source (Join-Path $Overrides $Folder) -Recurse -Force }
+    }
+    $MrpackFiles = @($IndexFiles | ForEach-Object {
+        $Hashes = [ordered]@{}
+        if ($_.sha1) { $Hashes.sha1 = $_.sha1 }
+        if ($_.sha512) { $Hashes.sha512 = $_.sha512 }
+        [ordered]@{path=("mods/" + $_.filename);hashes=$Hashes;downloads=@($_.url);fileSize=[long]$_.size;env=[ordered]@{client='required';server='required'}}
+    })
+    $MrpackManifest = [ordered]@{
+        formatVersion=1
+        game='minecraft'
+        versionId=$PackVersion
+        name='AEON ARK - The Lost Frontier'
+        summary='AEON ARK 1.1.0pre1 - Minecraft 26.3 Fabric adventure and exploration modpack.'
+        files=$MrpackFiles
+        dependencies=[ordered]@{'minecraft'=$Game;'fabric-loader'=$LoaderVersion}
+    }
+    [IO.File]::WriteAllText((Join-Path $MrpackStage 'modrinth.index.json'),($MrpackManifest | ConvertTo-Json -Depth 20),$Utf8)
+    [IO.Compression.ZipFile]::CreateFromDirectory($MrpackStage,$PackMrpack,[IO.Compression.CompressionLevel]::Optimal,$false)
+    Remove-Item $MrpackStage -Recurse -Force
+
+    $MrCheck = [IO.Compression.ZipFile]::OpenRead($PackMrpack)
+    try {
+        if ($null -eq $MrCheck.GetEntry('modrinth.index.json') -or $null -eq $MrCheck.GetEntry('overrides/config')) { throw 'MRPACK 缺少 manifest 或 overrides/config' }
+        $IndexEntry = $MrCheck.GetEntry('modrinth.index.json')
+        $Reader = New-Object IO.StreamReader($IndexEntry.Open())
+        try { $MrIndex = $Reader.ReadToEnd() | ConvertFrom-Json } finally { $Reader.Dispose() }
+        if (@($MrIndex.files).Count -ne $IndexFiles.Count) { throw "MRPACK 模组索引数量不一致：$(@($MrIndex.files).Count)，解析=$($IndexFiles.Count)" }
+        Write-Host "MRPACK 验证通过：$(@($MrIndex.files).Count) 个模组索引，含 overrides 配置与任务数据" -ForegroundColor Green
+    } finally { $MrCheck.Dispose() }
+
     $Check = [IO.Compression.ZipFile]::OpenRead($PackZip)
     try {
         if ($null -eq $Check.GetEntry('mmc-pack.json') -or $null -eq $Check.GetEntry('instance.cfg')) { throw 'ZIP 根目录缺少 PCL 可识别的 MMC 整合包文件' }
@@ -153,6 +196,7 @@ try {
         $Check.Dispose()
     }
     Write-Host "构建完成：$PackZip" -ForegroundColor Green
+    Write-Host "MRPACK 完成：$PackMrpack" -ForegroundColor Green
     Write-Host "实际安装模组 JAR（含依赖）：$($IndexFiles.Count)；可选项目跳过：$($Warnings.Count)" -ForegroundColor Green
     if ($Warnings.Count -gt 0) { Write-Host '可选项目警告：' -ForegroundColor Yellow; $Warnings | ForEach-Object { Write-Host " - $_" -ForegroundColor Yellow } }
     Write-Host '将此 ZIP 直接拖入 PCL 导入；首次安装需要联网下载 Minecraft、Fabric 和运行库。建议 Java 25 x64，内存先设为 5GB。' -ForegroundColor Yellow
