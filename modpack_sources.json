@@ -4,39 +4,143 @@
   "loader_version": "0.20.1",
   "java": 25,
   "required_mods": [
-    {"project":"fabric-api","purpose":"Fabric基础API"},
-    {"project":"justquests","purpose":"章节任务书、前置、目标和奖励"},
-    {"project":"globalpacks","purpose":"每个新世界自动加载实例级任务数据包"},
-    {"project":"farmers-delight-refabricated","purpose":"农业、料理和食物成长线"},
-    {"project":"ala-industrial","purpose":"机械、能源和矿物处理（非强制主线）"},
-    {"project":"LiazpLjr","purpose":"Spellgems法术宝石和法杖（非强制主线）"},
-    {"project":"nemos-creatures","purpose":"新增生物与群系专属生物"},
-    {"project":"repurposed-structures-fabric","purpose":"原版风格结构变体"},
-    {"project":"jei","purpose":"物品与合成配方查询"},
-    {"project":"jade","purpose":"Jade 方块、实体与容器信息 HUD"}
+    {
+      "project": "fabric-api",
+      "purpose": "Fabric基础API"
+    },
+    {
+      "project": "justquests",
+      "purpose": "章节任务书、前置、目标和奖励"
+    },
+    {
+      "project": "globalpacks",
+      "purpose": "每个新世界自动加载实例级任务数据包"
+    },
+    {
+      "project": "farmers-delight-refabricated",
+      "purpose": "农业、料理和食物成长线"
+    },
+    {
+      "project": "ala-industrial",
+      "purpose": "机械、能源和矿物处理（非强制主线）"
+    },
+    {
+      "project": "LiazpLjr",
+      "purpose": "Spellgems法术宝石和法杖（非强制主线）"
+    },
+    {
+      "project": "nemos-creatures",
+      "purpose": "新增生物与群系专属生物"
+    },
+    {
+      "project": "repurposed-structures-fabric",
+      "purpose": "原版风格结构变体"
+    },
+    {
+      "project": "jei",
+      "purpose": "物品与合成配方查询"
+    },
+    {
+      "project": "jade",
+      "purpose": "Jade 方块、实体与容器信息 HUD"
+    },
+    {
+      "project": "XeEZ3fK2",
+      "purpose": "Freecam 灵魂出窍式自由视角；玩家身体留在原地"
+    },
+    {
+      "project": "Ufxx9AC2",
+      "purpose": "Keybindery 多键组合绑定；将 Freecam 设置为 X+C"
+    }
   ],
   "optional_mods": [
-    {"project":"living-things","purpose":"额外野生动物；须通过版本解析和组合测试"},
-    {"project":"assorted-structures","purpose":"探索结构扩展"},
-    {"project":"assorted-building-blocks","purpose":"建筑和装饰方块"},
-    {"project":"explorations","purpose":"新增原版风格遗迹、神殿、地下结构和浮岛"},
-    {"project":"realistic-wildlife","purpose":"改善原版动物捕食、逃跑和种群行为；服务端逻辑"},
-    {"project":"qwvI41y9","purpose":"控制结构生成间距，避免多个结构模组叠加后过密"},
-    {"project":"lithostitched","purpose":"世界生成兼容库；按需使用"},
-    {"project":"sodium","purpose":"客户端渲染性能"},
-    {"project":"lithium","purpose":"逻辑性能"},
-    {"project":"ferrite-core","purpose":"内存占用优化"},
-    {"project":"entityculling","purpose":"实体剔除"},
-    {"project":"immediatelyfast","purpose":"界面与渲染优化"},
-    {"project":"modmenu","purpose":"模组配置入口"},
-    {"project":"xaeros-minimap","purpose":"小地图"},
-    {"project":"xaeros-world-map","purpose":"世界地图"},
-    {"project":"appleskin","purpose":"食物与饥饿信息"},
-    {"project":"mouse-tweaks","purpose":"背包操作优化"},
-    {"project":"cloth-config","purpose":"其他模组所需配置库，按需解析"}
+    {
+      "project": "living-things",
+      "purpose": "额外野生动物；须通过版本解析和组合测试"
+    },
+    {
+      "project": "assorted-structures",
+      "purpose": "探索结构扩展"
+    },
+    {
+      "project": "assorted-building-blocks",
+      "purpose": "建筑和装饰方块"
+    },
+    {
+      "project": "explorations",
+      "purpose": "新增原版风格遗迹、神殿、地下结构和浮岛"
+    },
+    {
+      "project": "realistic-wildlife",
+      "purpose": "改善原版动物捕食、逃跑和种群行为；服务端逻辑"
+    },
+    {
+      "project": "qwvI41y9",
+      "purpose": "控制结构生成间距，避免多个结构模组叠加后过密"
+    },
+    {
+      "project": "lithostitched",
+      "purpose": "世界生成兼容库；按需使用"
+    },
+    {
+      "project": "sodium",
+      "purpose": "客户端渲染性能"
+    },
+    {
+      "project": "lithium",
+      "purpose": "逻辑性能"
+    },
+    {
+      "project": "ferrite-core",
+      "purpose": "内存占用优化"
+    },
+    {
+      "project": "entityculling",
+      "purpose": "实体剔除"
+    },
+    {
+      "project": "immediatelyfast",
+      "purpose": "界面与渲染优化"
+    },
+    {
+      "project": "modmenu",
+      "purpose": "模组配置入口"
+    },
+    {
+      "project": "xaeros-minimap",
+      "purpose": "小地图"
+    },
+    {
+      "project": "xaeros-world-map",
+      "purpose": "世界地图"
+    },
+    {
+      "project": "appleskin",
+      "purpose": "食物与饥饿信息"
+    },
+    {
+      "project": "mouse-tweaks",
+      "purpose": "背包操作优化"
+    },
+    {
+      "project": "cloth-config",
+      "purpose": "其他模组所需配置库，按需解析"
+    }
   ],
   "datapack_projects": [
-    {"project":"terralith","filename":"terralith-26.3.zip","directory":"optional_data","required":false,"purpose":"扩展群系和地形；先作为可选数据包，待结构适配和世界生成测试后决定默认启用"},
-    {"project":"Dungeons-and-Taverns","filename":"dungeons-and-taverns.zip","directory":"optional_data","required":false,"purpose":"探索型地牢、旅馆与遗迹；仅在 26.3 数据包文件可用时加入"}
+    {
+      "project": "terralith",
+      "filename": "terralith-26.3.zip",
+      "directory": "optional_data",
+      "required": false,
+      "purpose": "扩展群系和地形；先作为可选数据包，待结构适配和世界生成测试后决定默认启用"
+    },
+    {
+      "project": "Dungeons-and-Taverns",
+      "filename": "dungeons-and-taverns.zip",
+      "directory": "optional_data",
+      "required": false,
+      "purpose": "探索型地牢、旅馆与遗迹；仅在 26.3 数据包文件可用时加入"
+    }
   ]
 }
