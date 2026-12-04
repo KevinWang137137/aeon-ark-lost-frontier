@@ -51,6 +51,11 @@
     {
       "project": "Ufxx9AC2",
       "purpose": "Keybindery 多键组合绑定；将 Freecam 设置为 X+C"
+    },
+    {
+      "project": "sodium",
+      "purpose": "客户端渲染性能优化；固定到已核验的 Minecraft 26.3 Fabric 版本",
+      "version_id": "B2hHu7Uv"
     }
   ],
   "optional_mods": [
@@ -81,10 +86,6 @@
     {
       "project": "lithostitched",
       "purpose": "世界生成兼容库；按需使用"
-    },
-    {
-      "project": "sodium",
-      "purpose": "客户端渲染性能"
     },
     {
       "project": "lithium",
@@ -142,5 +143,24 @@
       "required": false,
       "purpose": "探索型地牢、旅馆与遗迹；仅在 26.3 数据包文件可用时加入"
     }
+  ],
+  "minimum_mod_count": 300,
+  "auto_discovery": {
+    "provider": "Modrinth",
+    "facets": [
+      "project_type:mod",
+      "versions:26.3",
+      "categories:fabric"
+    ],
+    "sort": "downloads",
+    "minimum_actual_jar_files": 300,
+    "hash_verification": [
+      "sha512",
+      "sha1"
+    ],
+    "note": "Only projects declaring Minecraft 26.3 and Fabric compatibility are discovered. Every downloaded JAR is hash-verified; Iris is explicitly excluded. Sodium is pinned to a known 26.3 Fabric build."
+  },
+  "excluded_projects": [
+    "iris"
   ]
 }
