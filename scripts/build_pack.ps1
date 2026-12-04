@@ -27,20 +27,21 @@ function Get-Meta([string]$Project) {
 function Get-Version([string]$Project,[string[]]$Platforms) {
     $Games = [uri]::EscapeDataString('["' + $Game + '"]')
     $Loaders = [uri]::EscapeDataString('["' + ($Platforms -join '","') + '"]')
-    $Versions = @(Invoke-RestMethod "$Api/project/$Project/version?game_versions=$Games&loaders=$Loaders" -TimeoutSec 45)
+    $RawVersions = Invoke-RestMethod "$Api/project/$Project/version?game_versions=$Games&loaders=$Loaders" -TimeoutSec 45
+    if ($RawVersions -and $RawVersions.versions) { $Versions = @($RawVersions.versions) } else { $Versions = @($RawVersions) }
     if ($Versions.Count -eq 0) { return $null }
     if ($Project -eq '3vGajyPr') {
-        # Resolve the exact published Modrinth version ID; do not rely on list filtering or ordering.
         $Selected = Invoke-RestMethod "$Api/version/Cot6K42R" -TimeoutSec 45
         if ($Selected.project_id -ne '3vGajyPr' -or $Selected.version_number -ne '7.5.1+26.3' -or
             -not ($Selected.game_versions -contains $Game) -or -not ($Selected.loaders -contains $Loader)) {
             throw 'Pinned MenuKit version Cot6K42R failed project/version/game/loader validation.'
         }
-        return $Selected
+        return ,$Selected
     }
     $Sorted = @($Versions | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true})
+    if ($Sorted.Count -eq 0) { return $null }
     $Selected = $Sorted[0]
-    return $Selected
+    return ,$Selected
 }
 function Get-File($Version,[string]$Extension) {
     $File = $Version.files | Where-Object { $_.primary -eq $true -and $_.filename.ToLower().EndsWith($Extension) } | Select-Object -First 1
@@ -95,11 +96,17 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
         } elseif ($Dep.project_id) { Add-Project ([string]$Dep.project_id) $true }
     }
 }
-function Add-Project([string]$Project,[bool]$Required) {
+function Add-Project([string]$Project,[bool]$Required,[string]$PinnedVersionId = '') {
     try {
         $Meta = Get-Meta $Project
         if ($Resolved.ContainsKey($Meta.id)) { return }
-        $Version = Get-Version $Meta.id @($Loader)
+        if ($PinnedVersionId) {
+            $Version = Invoke-RestMethod "$Api/version/$PinnedVersionId" -TimeoutSec 45
+            if ($Version.project_id -ne $Meta.id) { throw "固定版本 ID 不属于项目 $Project" }
+            if (-not ($Version.game_versions -contains $Game) -or -not ($Version.loaders -contains $Loader)) { throw "固定版本 $PinnedVersionId 不支持 $Game / $Loader" }
+        } else {
+            $Version = Get-Version $Meta.id @($Loader)
+        }
         if ($null -eq $Version) { throw "没有 $Game / $Loader 发布文件" }
         Add-Version $Meta $Version (-not $Required)
     } catch {
@@ -107,6 +114,46 @@ function Add-Project([string]$Project,[bool]$Required) {
         $Warnings.Add("可选模组 $Project 跳过：$($_.Exception.Message)")
         Write-Warning "可选模组 $Project 跳过：$($_.Exception.Message)"
     }
+}
+function Add-DiscoveredMods([int]$TargetCount,[string[]]$ExcludedProjects) {
+    # Discover only Modrinth projects declaring Minecraft 26.3 + Fabric support.
+    # Keep Iris explicitly excluded; count actual downloaded JARs, not project metadata.
+    $Excluded = @{}
+    foreach ($Id in $ExcludedProjects) {
+        try { $Excluded[(Get-Meta $Id).id] = $true } catch { $Excluded[$Id] = $true }
+    }
+    $FacetJson = '[["project_type:mod"],["versions:' + $Game + '"],["categories:fabric"]]'
+    $FacetQuery = [uri]::EscapeDataString($FacetJson)
+    $Offset = 0
+    $PageSize = 100
+    while (@(Get-ChildItem -Path $ModsDir -Filter '*.jar' -File).Count -lt $TargetCount -and $Offset -lt 10000) {
+        $SearchUrl = "$Api/search?query=&facets=$FacetQuery&index=downloads&limit=$PageSize&offset=$Offset"
+        $Search = Invoke-RestMethod $SearchUrl -TimeoutSec 60
+        $Hits = @($Search.hits)
+        if ($Hits.Count -eq 0) { break }
+        foreach ($Hit in $Hits) {
+            if (@(Get-ChildItem -Path $ModsDir -Filter '*.jar' -File).Count -ge $TargetCount) { break }
+            if (-not $Hit.project_id -or $Excluded.ContainsKey([string]$Hit.project_id)) { continue }
+            try {
+                $Meta = Get-Meta ([string]$Hit.project_id)
+                if ($Meta.project_type -ne 'mod' -or $Meta.client_side -eq 'unsupported') { continue }
+                if ($Excluded.ContainsKey([string]$Meta.id) -or $Resolved.ContainsKey([string]$Meta.id)) { continue }
+                $Version = Get-Version ([string]$Meta.id) @($Loader)
+                if ($null -eq $Version) { continue }
+                Add-Version $Meta $Version $true
+            } catch {
+                $Warnings.Add("自动发现项目 $($Hit.slug) 跳过：$($_.Exception.Message)")
+                Write-Warning "自动发现项目 $($Hit.slug) 跳过：$($_.Exception.Message)"
+            }
+        }
+        $Offset += $Hits.Count
+        if ($Hits.Count -lt $PageSize) { break }
+    }
+    $ActualJars = @(Get-ChildItem -Path $ModsDir -Filter '*.jar' -File)
+    if ($ActualJars.Count -lt $TargetCount) {
+        throw "模组数量验收失败：需要至少 $TargetCount 个实际 JAR，当前只有 $($ActualJars.Count) 个；拒绝发布。"
+    }
+    Write-Host "[PASS] 实际模组 JAR 数量达到目标：$($ActualJars.Count)" -ForegroundColor Green
 }
 function Add-Datapack([string]$Project,[string]$Filename,[string]$Directory,[bool]$Required) {
     try {
@@ -141,8 +188,10 @@ try {
         if (Test-Path $Source) { Copy-Item $Source (Join-Path $GameRoot $Folder) -Recurse -Force }
     }
     $Manifest = Get-Content (Join-Path $Root 'modpack_sources.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($Mod in $Manifest.required_mods) { Add-Project ([string]$Mod.project) $true }
-    foreach ($Mod in $Manifest.optional_mods) { Add-Project ([string]$Mod.project) $false }
+    foreach ($Mod in $Manifest.required_mods) { Add-Project ([string]$Mod.project) $true ([string]$Mod.version_id) }
+    foreach ($Mod in $Manifest.optional_mods) { Add-Project ([string]$Mod.project) $false ([string]$Mod.version_id) }
+    $MinimumModCount = if ($Manifest.minimum_mod_count) { [int]$Manifest.minimum_mod_count } else { 300 }
+    Add-DiscoveredMods $MinimumModCount @($Manifest.excluded_projects)
     foreach ($Pack in $Manifest.datapack_projects) {
         $Dir = if ($Pack.directory) { [string]$Pack.directory } else { 'optional_data' }
         $Required = if ($null -ne $Pack.required) { [bool]$Pack.required } else { $false }
@@ -216,6 +265,7 @@ try {
         if ($null -eq $Check.GetEntry('mmc-pack.json') -or $null -eq $Check.GetEntry('instance.cfg')) { throw 'ZIP 根目录缺少 PCL 可识别的 MMC 整合包文件' }
         $ModEntries = @($Check.Entries | Where-Object { $_.FullName -match '^\.minecraft/mods/[^/]+\.jar$' })
         if ($ModEntries.Count -ne $IndexFiles.Count) { throw "模组打包数量不一致：ZIP=$($ModEntries.Count)，解析=$($IndexFiles.Count)" }
+        if ($ModEntries.Count -lt $MinimumModCount) { throw "ZIP 中实际 JAR 不足 $MinimumModCount：$($ModEntries.Count)" }
         if ($ModEntries.Count -eq 0) { throw 'ZIP 中没有实际模组 JAR 文件' }
         if (@($Check.Entries | Where-Object { $_.FullName -like '.minecraft/config/*' }).Count -eq 0) { throw 'ZIP 中缺少 .minecraft/config 配置文件' }
         if ($null -eq $Check.GetEntry('.minecraft/global_packs/required_data/arkfrontier_quests/pack.mcmeta')) { throw 'ZIP 中缺少 AEON ARK 必需任务数据包' }
