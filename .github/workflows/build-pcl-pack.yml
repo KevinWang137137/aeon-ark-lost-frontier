@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: aeon-ark-pcl-build-${{ github.ref }}
@@ -56,6 +56,13 @@ jobs:
           Get-FileHash $zip.FullName -Algorithm SHA256 | Format-List
           Write-Host "Built: $($zip.FullName), size: $($zip.Length) bytes"
 
+      - name: Read release version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content .github/release-version.txt -Raw).Trim()
+          "version=$version" >> $env:GITHUB_OUTPUT
+
       - name: Upload PCL ZIP and resolution report
         uses: actions/upload-artifact@v4
         with:
@@ -65,3 +72,13 @@ jobs:
             .build_full_pack/.minecraft/aeon-ark-mod-resolution-report.json
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish GitHub prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: AEON ARK ${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          generate_release_notes: true
+          files: release/*.zip
