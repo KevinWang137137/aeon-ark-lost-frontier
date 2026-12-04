@@ -29,6 +29,14 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
     $Loaders = [uri]::EscapeDataString('["' + ($Platforms -join '","') + '"]')
     $Versions = @(Invoke-RestMethod "$Api/project/$Project/version?game_versions=$Games&loaders=$Loaders" -TimeoutSec 45)
     if ($Versions.Count -eq 0) { return $null }
+
+    # Keybindery 1.5.x declares MenuKit >=7.4.0 <8.0.0.
+    # Do not let the resolver silently pick the incompatible 8.x major release.
+    if ($Project -eq '3vGajyPr') {
+        $Pinned = $Versions | Where-Object { $_.version_number -eq '7.5.1+26.3' } | Select-Object -First 1
+        if ($null -eq $Pinned) { throw 'MenuKit 7.5.1+26.3 pin is unavailable for Minecraft 26.3 / Fabric.' }
+        return $Pinned
+    }
     return ($Versions | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true} | Select-Object -First 1)
 }
 function Get-File($Version,[string]$Extension) {
