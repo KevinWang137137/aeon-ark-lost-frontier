@@ -46,11 +46,11 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
             -not ($Selected.game_versions -contains $Game) -or -not ($Selected.loaders -contains $Loader)) {
             throw 'Pinned MenuKit version Cot6K42R failed project/version/game/loader validation.'
         }
-        return ,$Selected
+        return $Selected
     }
     $Sorted = @($Versions | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true})
     if ($Sorted.Count -eq 0) { return $null }
-    return ,$Sorted[0]
+    return $Sorted[0]
 }
 function Get-File($Version,[string]$Extension) {
     $File = $Version.files | Where-Object { $_.primary -eq $true -and $_.filename.ToLower().EndsWith($Extension) } | Select-Object -First 1
