@@ -26,27 +26,33 @@
     },
     {
       "project": "nemos-creatures",
-      "purpose": "新增生物与群系专属生物"
+      "purpose": "新增生物与群系专属生物",
+      "version_id": "th8b227x"
     },
     {
       "project": "repurposed-structures-fabric",
-      "purpose": "原版风格结构变体"
+      "purpose": "原版风格结构变体",
+      "version_id": "9jHXeIeI"
     },
     {
       "project": "jei",
-      "purpose": "物品与合成配方查询"
+      "purpose": "物品与合成配方查询",
+      "version_id": "s5IfQyC6"
     },
     {
       "project": "jade",
-      "purpose": "Jade 方块、实体与容器信息 HUD"
+      "purpose": "Jade 方块、实体与容器信息 HUD",
+      "version_id": "vdhnGNqO"
     },
     {
       "project": "XeEZ3fK2",
-      "purpose": "Freecam 灵魂出窍式自由视角；玩家身体留在原地"
+      "purpose": "Freecam 灵魂出窍式自由视角；玩家身体留在原地",
+      "version_id": "lwrkvqym"
     },
     {
       "project": "Ufxx9AC2",
-      "purpose": "Keybindery 多键组合绑定；将 Freecam 设置为 X+C"
+      "purpose": "Keybindery 多键组合绑定；将 Freecam 设置为 X+C",
+      "version_id": "sXvJwSzU"
     },
     {
       "project": "sodium",
