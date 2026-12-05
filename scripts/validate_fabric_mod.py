@@ -7,39 +7,62 @@ import re
 import sys
 import zipfile
 from pathlib import Path
-from packaging.specifiers import SpecifierSet
 from packaging.version import InvalidVersion, Version
 
 
-def normalize_predicate(raw: object) -> SpecifierSet:
-    value = str(raw).strip()
-    if not value or value == "*":
-        return SpecifierSet()
-    # Fabric commonly uses space-separated Maven-style comparators.
-    value = value.replace(" ", ",")
-    value = re.sub(r"(?<![<>=!])(?<!~)=(?!=)", "==", value)
-    # Support x wildcards used by some metadata producers.
-    m = re.fullmatch(r"(\d+(?:\.\d+)*)\.x", value, re.I)
+def version(value: str) -> Version:
+    value = str(value).strip()
+    # Fabric/Maven ranges may use a trailing dash to include prereleases.
+    value = re.sub(r"^(\d+(?:\.\d+)*?)-$", r"\1.dev0", value)
+    # Normalize abbreviated Minecraft versions (26.3 -> 26.3.0).
+    m = re.fullmatch(r"(\d+(?:\.\d+){0,1})", value)
     if m:
-        base = m.group(1)
-        parts = base.split(".")
-        upper = ".".join(map(str, [int(x) for x in parts[:-1]] + [int(parts[-1]) + 1]))
-        return SpecifierSet(f">={base},<{upper}")
-    return SpecifierSet(value)
+        value += ".0" if value.count(".") == 1 else ".0.0"
+    return Version(value)
+
+
+def upper_tilde(base: Version) -> Version:
+    release = list(base.release)
+    if len(release) < 2:
+        release += [0] * (2 - len(release))
+    release[1] += 1
+    return Version(".".join(map(str, release[:2] + [0])))
 
 
 def matches(installed: str, predicate: object) -> bool:
     raw = str(predicate).strip()
     if raw in ("", "*"):
         return True
-    # Fabric accepts exact versions without an operator.
-    if not re.search(r"(?:^|,|\s)(?:>=|<=|>|<|==|!=|~=)", raw):
-        try:
-            return Version(installed) == Version(raw)
-        except InvalidVersion:
-            return installed == raw
-    spec = normalize_predicate(raw)
-    return spec.contains(Version(installed), prereleases=True)
+    current = version(installed)
+    # Fabric's ~26.3 / ~26.3- means the 26.3 minor line, including its
+    # prereleases. 26.3.x is an equivalent wildcard form.
+    m = re.fullmatch(r"~(\d+(?:\.\d+)?)-?", raw)
+    if m:
+        base = version(m.group(1))
+        return base <= current < upper_tilde(base)
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)\.x", raw, re.I)
+    if m:
+        base = version(m.group(1))
+        return base <= current < upper_tilde(base)
+    # Handle conjunctions of comparator clauses. Fabric metadata commonly
+    # separates clauses with spaces; comma-separated clauses are also accepted.
+    clauses = [x for x in re.split(r"[ ,]+", raw) if x]
+    for clause in clauses:
+        m = re.fullmatch(r"(>=|<=|>|<|==|!=|=)?(.+)", clause)
+        if not m:
+            raise ValueError(f"unsupported version predicate: {raw!r}")
+        op, rhs_text = m.groups()
+        rhs = version(rhs_text)
+        op = op or "=="
+        ok = {
+            ">=": current >= rhs, "<=": current <= rhs,
+            ">": current > rhs, "<": current < rhs,
+            "==": current == rhs, "=": current == rhs,
+            "!=": current != rhs,
+        }[op]
+        if not ok:
+            return False
+    return True
 
 
 def main() -> int:
@@ -56,22 +79,16 @@ def main() -> int:
                 raise ValueError(f"expected one root fabric.mod.json, found {len(names)}")
             meta = json.loads(zf.read(names[0]).decode("utf-8"))
         modid = meta.get("id", "<unknown>")
-        depends = meta.get("depends") or {}
-        for key, installed in (("minecraft", args.minecraft), ("fabricloader", args.loader_version)):
-            if key not in depends:
-                continue
-            predicate = depends[key]
-            options = predicate if isinstance(predicate, list) else [predicate]
-            if not any(matches(installed, p) for p in options):
-                raise ValueError(f"{modid}: depends.{key}={predicate!r} excludes installed {installed}")
-        breaks = meta.get("breaks") or {}
-        for key, installed in (("minecraft", args.minecraft), ("fabricloader", args.loader_version)):
-            if key not in breaks:
-                continue
-            predicate = breaks[key]
-            options = predicate if isinstance(predicate, list) else [predicate]
-            if any(matches(installed, p) for p in options):
-                raise ValueError(f"{modid}: breaks.{key}={predicate!r} matches installed {installed}")
+        for section, invert in (("depends", False), ("breaks", True)):
+            declarations = meta.get(section) or {}
+            for key, installed in (("minecraft", args.minecraft), ("fabricloader", args.loader_version)):
+                if key not in declarations:
+                    continue
+                predicate = declarations[key]
+                alternatives = predicate if isinstance(predicate, list) else [predicate]
+                matched = any(matches(installed, p) for p in alternatives)
+                if (section == "depends" and not matched) or (section == "breaks" and matched):
+                    raise ValueError(f"{modid}: {section}.{key}={predicate!r} conflicts with installed {installed}")
         print(json.dumps({"ok": True, "id": modid, "version": meta.get("version", "")}))
         return 0
     except Exception as exc:
