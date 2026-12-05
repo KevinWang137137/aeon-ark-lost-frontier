@@ -3,17 +3,25 @@
 from __future__ import annotations
 import argparse, io, json, re, sys, zipfile
 from pathlib import Path
-from packaging.version import Version
+from packaging.version import Version, InvalidVersion
 
 def ver(value: object) -> Version:
-    # Fabric versions append build metadata and sometimes contain multiple '+'.
     s=str(value).strip().lstrip("v").split("+",1)[0]
+    # Fabric/Maven metadata occasionally uses loader labels or old alpha tags.
+    s=re.sub(r"-(fabric|quilt|neoforge|forge)$","",s,flags=re.I)
     s=re.sub(r"^(\d+(?:\.\d+)*?)-$",r"\1.dev0",s)
-    # Normalize numeric Fabric trains such as 26.3-6.9.0.
     m=re.fullmatch(r"(\d+(?:\.\d+)+)-(\d+(?:\.\d+)+)",s)
     if m: s=m.group(1)+"."+m.group(2)
+    # Legacy Minecraft alpha dependency floors are safely below modern releases.
+    if re.fullmatch(r"\d+(?:\.\d+)*-alpha(?:[.-].*)?",s,re.I):
+        s=re.match(r"\d+(?:\.\d+)*",s).group(0)+".0a0"
     if re.fullmatch(r"\d+\.\d+",s): s += ".0"
-    return Version(s)
+    try: return Version(s)
+    except InvalidVersion:
+        # Version predicates sometimes append a platform suffix after a numeric base.
+        m=re.match(r"^(\d+(?:\.\d+)+(?:[-.]\d+)*)",s)
+        if m: return Version(m.group(1))
+        raise
 
 def upper(base: Version) -> Version:
     r=list(base.release)
@@ -26,7 +34,7 @@ def match(current: str, predicate: object) -> bool:
     raw=str(predicate).strip()
     if raw in ("","*"): return True
     cur=ver(current)
-    m=re.fullmatch(r"([~^])(\d+(?:\.\d+){0,2})-?",raw)
+    m=re.fullmatch(r"([~^])(\d+(?:\.\d+){0,2})(?:\+[^ ]+)?-?",raw)
     if m:
         base=ver(m.group(2))
         if m.group(1)=="~": return base<=cur<upper(base)
@@ -46,22 +54,35 @@ def match(current: str, predicate: object) -> bool:
         if not ok: return False
     return True
 
-def read_metadata(blob: bytes, origin: str, found: dict, errors: list) -> None:
+def read_metadata(blob: bytes, origin: str, found: dict, errors: list, depth: int=0) -> None:
+    if depth>8:
+        errors.append(f"{origin}: nested JAR depth exceeds 8")
+        return
     try:
         with zipfile.ZipFile(io.BytesIO(blob)) as z:
             if "fabric.mod.json" in z.namelist():
                 meta=json.loads(z.read("fabric.mod.json").decode("utf-8"))
                 mid=str(meta["id"]); version=str(meta.get("version",""))
-                if mid in found:
-                    prior=found[mid]
-                    if prior["version"] != version:
-                        errors.append(f"duplicate mod id {mid} with different versions: {prior['version']} ({prior['file']}) and {version} ({origin})")
-                else:
-                    found[mid]={"version":version,"file":origin,"meta":meta}
-            # Fabric API modules are nested under META-INF/jars and must be indexed.
+                nested="!/" in origin
+                previous=found.get(mid)
+                candidate={"version":version,"file":origin,"meta":meta,"nested":nested}
+                if previous is None:
+                    found[mid]=candidate
+                elif previous["nested"] and not nested:
+                    found[mid]=candidate
+                elif previous["nested"] and nested:
+                    # Nested jars are isolated embedded libraries. Keep the newest
+                    # declared version for dependency-range checks; do not report
+                    # bundled copies as duplicate top-level mods.
+                    try:
+                        if ver(version)>ver(previous["version"]): found[mid]=candidate
+                    except Exception:
+                        pass
+                elif not previous["nested"] and not nested and previous["version"]!=version:
+                    errors.append(f"duplicate top-level mod id {mid}: {previous['version']} ({previous['file']}) and {version} ({origin})")
             for name in z.namelist():
-                if not name.endswith(".jar"): continue
-                read_metadata(z.read(name),origin+"!/"+name,found,errors)
+                if name.lower().endswith(".jar"):
+                    read_metadata(z.read(name),origin+"!/"+name,found,errors,depth+1)
     except Exception as e:
         errors.append(f"{origin}: cannot read Fabric metadata: {e}")
 
@@ -93,6 +114,6 @@ def main() -> int:
         print(f"FABRIC_PACK_AUDIT_FAILED: {len(errors)} issue(s)",file=sys.stderr)
         for e in errors: print(" - "+e,file=sys.stderr)
         return 2
-    print(json.dumps({"ok":True,"minecraft":a.minecraft,"loader":a.loader_version,"mod_count":len(mods),"checked":"all Fabric depends/breaks declarations including nested JARs"},ensure_ascii=False))
+    print(json.dumps({"ok":True,"minecraft":a.minecraft,"loader":a.loader_version,"mod_count":len(mods),"checked":"top-level mods and embedded nested dependencies"},ensure_ascii=False))
     return 0
 if __name__=="__main__": raise SystemExit(main())
