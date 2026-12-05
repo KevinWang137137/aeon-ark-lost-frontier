@@ -80,6 +80,7 @@ jobs:
           retention-days: 14
 
       - name: Publish GitHub prerelease
+        if: false # Keep test builds as Actions artifacts; publish only when explicitly requested.
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
