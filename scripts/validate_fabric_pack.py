@@ -6,8 +6,12 @@ from pathlib import Path
 from packaging.version import Version
 
 def ver(value: object) -> Version:
-    s=str(value).strip()
+    # Fabric versions append build metadata and sometimes contain multiple '+'.
+    s=str(value).strip().lstrip("v").split("+",1)[0]
     s=re.sub(r"^(\d+(?:\.\d+)*?)-$",r"\1.dev0",s)
+    # Normalize numeric Fabric trains such as 26.3-6.9.0.
+    m=re.fullmatch(r"(\d+(?:\.\d+)+)-(\d+(?:\.\d+)+)",s)
+    if m: s=m.group(1)+"."+m.group(2)
     if re.fullmatch(r"\d+\.\d+",s): s += ".0"
     return Version(s)
 
@@ -22,9 +26,15 @@ def match(current: str, predicate: object) -> bool:
     raw=str(predicate).strip()
     if raw in ("","*"): return True
     cur=ver(current)
-    m=re.fullmatch(r"~(\d+(?:\.\d+)?)-?",raw)
+    m=re.fullmatch(r"([~^])(\d+(?:\.\d+){0,2})-?",raw)
     if m:
-        base=ver(m.group(1)); return base<=cur<upper(base)
+        base=ver(m.group(2))
+        if m.group(1)=="~": return base<=cur<upper(base)
+        parts=list(base.release)
+        index=next((i for i,x in enumerate(parts) if x),len(parts)-1)
+        ceiling=parts[:index+1]; ceiling[index]+=1
+        ceiling += [0] * max(0,2-len(ceiling))
+        return base<=cur<Version(".".join(map(str,ceiling)))
     m=re.fullmatch(r"(\d+(?:\.\d+)?)\.x",raw,re.I)
     if m:
         base=ver(m.group(1)); return base<=cur<upper(base)
@@ -43,11 +53,14 @@ def read_metadata(blob: bytes, origin: str, found: dict, errors: list) -> None:
                 meta=json.loads(z.read("fabric.mod.json").decode("utf-8"))
                 mid=str(meta["id"]); version=str(meta.get("version",""))
                 if mid in found:
-                    errors.append(f"duplicate mod id {mid}: {found[mid]['file']} and {origin}")
+                    prior=found[mid]
+                    if prior["version"] != version:
+                        errors.append(f"duplicate mod id {mid} with different versions: {prior['version']} ({prior['file']}) and {version} ({origin})")
                 else:
                     found[mid]={"version":version,"file":origin,"meta":meta}
+            # Fabric API modules are nested under META-INF/jars and must be indexed.
             for name in z.namelist():
-                if name.startswith("META-INF/") or not name.endswith(".jar"): continue
+                if not name.endswith(".jar"): continue
                 read_metadata(z.read(name),origin+"!/"+name,found,errors)
     except Exception as e:
         errors.append(f"{origin}: cannot read Fabric metadata: {e}")
