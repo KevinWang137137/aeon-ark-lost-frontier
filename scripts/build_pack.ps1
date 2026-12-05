@@ -190,7 +190,20 @@ try {
         if (Test-Path $Source) { Copy-Item $Source (Join-Path $GameRoot $Folder) -Recurse -Force }
     }
     $Manifest = Get-Content (Join-Path $Root 'modpack_sources.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($Mod in $Manifest.required_mods) { Add-Project ([string]$Mod.project) $true ([string]$Mod.version_id) }
+    # Collect every required project/dependency failure instead of stopping at the first one.
+    $RequiredFailures = New-Object System.Collections.Generic.List[string]
+    foreach ($Mod in $Manifest.required_mods) {
+        try {
+            Add-Project ([string]$Mod.project) $true ([string]$Mod.version_id)
+        } catch {
+            $RequiredFailures.Add("$($Mod.project): $($_.Exception.Message)")
+            Write-Host "[REQUIRED-ERROR] $($Mod.project): $($_.Exception.Message)" -ForegroundColor Red
+        }
+    }
+    if ($RequiredFailures.Count -gt 0) {
+        $FailureReport = "必需模组/依赖预检发现 $($RequiredFailures.Count) 项问题：`n - " + ($RequiredFailures -join "`n - ")
+        throw $FailureReport
+    }
     foreach ($Mod in $Manifest.optional_mods) { Add-Project ([string]$Mod.project) $false ([string]$Mod.version_id) }
     $MinimumModCount = if ($Manifest.minimum_mod_count) { [int]$Manifest.minimum_mod_count } else { 300 }
     Add-DiscoveredMods $MinimumModCount @($Manifest.excluded_projects)
