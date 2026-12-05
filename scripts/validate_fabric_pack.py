@@ -93,12 +93,19 @@ def main() -> int:
     for path in sorted(Path(a.mods).glob("*.jar")):
         read_metadata(path.read_bytes(),path.name,mods,errors)
     builtins={"minecraft":a.minecraft,"fabricloader":a.loader_version}
+    # Fabric mod IDs differ between loader metadata and dependency aliases used
+    # by several projects. Resolve known library aliases to their canonical IDs.
+    aliases={"cloth-config2":"cloth-config","balm-fabric":"balm"}
     for mid,item in mods.items():
         for section in ("depends","breaks"):
             for dep,pred in (item["meta"].get(section) or {}).items():
                 if dep=="java": continue
+                canonical=aliases.get(dep,dep)
                 installed=builtins.get(dep)
-                if installed is None and dep in mods: installed=mods[dep]["version"]
+                if installed is None:
+                    installed=builtins.get(canonical)
+                if installed is None and canonical in mods:
+                    installed=mods[canonical]["version"]
                 if section=="depends":
                     if installed is None:
                         errors.append(f"{mid} {item['version']} ({item['file']}) requires missing {dep} {pred}")
