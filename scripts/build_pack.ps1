@@ -323,6 +323,10 @@ try {
         $Required = if ($null -ne $Pack.required) { [bool]$Pack.required } else { $false }
         Add-Datapack ([string]$Pack.project) ([string]$Pack.filename) $Dir $Required
     }
+    # Validate the complete set of top-level and nested Fabric mods before packaging.
+    & python (Join-Path $Root 'scripts/validate_fabric_pack.py') --mods $ModsDir --minecraft $Game --loader-version $LoaderVersion
+    if ($LASTEXITCODE -ne 0) { throw '整包 Fabric 依赖/冲突检查失败；拒绝生成 ZIP。' }
+
     $Components = @(
         [ordered]@{uid='net.minecraft';version=$Game;important=$true},
         [ordered]@{uid='net.fabricmc.fabric-loader';version=$LoaderVersion;important=$true}
