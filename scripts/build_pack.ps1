@@ -143,7 +143,16 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
     $DefaultEnv = if ($Optional) { 'optional' } else { 'required' }
     $Client = if ($Meta.client_side -eq 'unsupported') { 'unsupported' } elseif ($Optional) { 'optional' } elseif ($Meta.client_side) { $Meta.client_side } else { 'required' }
     $Server = if ($Meta.server_side -eq 'unsupported') { 'unsupported' } elseif ($Optional) { 'optional' } elseif ($Meta.server_side) { $Meta.server_side } else { 'required' }
-    Download-Verified $File (Join-Path $ModsDir $File.filename)
+    $JarPath = Join-Path $ModsDir $File.filename
+    Download-Verified $File $JarPath
+    try {
+        $ValidationJson = & python (Join-Path $Root 'scripts/validate_fabric_mod.py') --jar $JarPath --minecraft $Game --loader-version $LoaderVersion
+        if ($LASTEXITCODE -ne 0) { throw (($ValidationJson | Out-String).Trim()) }
+        Write-Host "[JAR-COMPAT] $($Meta.title): $($Version.version_number) passed fabric.mod.json validation" -ForegroundColor DarkGreen
+    } catch {
+        Remove-Item $JarPath -Force -ErrorAction SilentlyContinue
+        throw "JAR 内部兼容性校验失败：$($Meta.title) / $($File.filename)：$($_.Exception.Message)"
+    }
     $IndexFiles.Add([ordered]@{filename=$File.filename;version=$Version.version_number;project=$Meta.id;sha1=$File.hashes.sha1;sha512=$File.hashes.sha512;size=[long]$File.size;url=$File.url;client=$Client;server=$Server})
     $Resolved[$Meta.id] = @{name=$Meta.title;version=$Version.version_number;filename=$File.filename;version_id=$Version.id}
     Write-Host "[MOD] $($Meta.title) -> $($Version.version_number)" -ForegroundColor Green
