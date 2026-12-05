@@ -66,8 +66,8 @@
     },
     {
       "project": "balm",
-      "purpose": "Blay 系列模组依赖库",
-      "version_id": "WiU0dv7R"
+      "purpose": "Blay 系列模组依赖库；固定到满足 26.3.0.3+ 的 Fabric 版本",
+      "version_id": "MYj31XNG"
     },
     {
       "project": "fabric-language-kotlin",
