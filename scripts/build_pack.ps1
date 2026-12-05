@@ -25,30 +25,21 @@ function Get-Meta([string]$Project) {
     return $Meta
 }
 function Get-Version([string]$Project,[string[]]$Platforms) {
-    # First use Modrinth's server-side filters. If the filtered response is empty,
-    # retry against the project's full version list and apply the same filters locally.
-    # This guards against API filter/query behavior returning an empty list incorrectly.
-    $Games = [uri]::EscapeDataString('["' + $Game + '"]')
-    $Loaders = [uri]::EscapeDataString('["' + ($Platforms -join '","') + '"]')
-    $Versions = @()
-    try {
-        $RawVersions = Invoke-RestMethod "$Api/project/$Project/version?game_versions=$Games&loaders=$Loaders" -TimeoutSec 45
-        if ($RawVersions -and $RawVersions.versions) { $Versions = @($RawVersions.versions) }
-        else { $Versions = @($RawVersions) }
-    } catch {
-        Write-Warning "Modrinth filtered version lookup failed for $Project; retrying full version list: $($_.Exception.Message)"
-    }
+    # Modrinth's server-side multi-value filters have intermittently returned an
+    # empty result for projects that do publish the requested game/loader.
+    # Fetch the authoritative project version list and filter locally instead.
+    $AllVersions = @(Invoke-RestMethod "$Api/project/$Project/version" -TimeoutSec 60)
+    $Versions = @($AllVersions | Where-Object {
+        ($_.game_versions -contains $Game) -and
+        (@($_.loaders | Where-Object { $_ -in $Platforms }).Count -gt 0)
+    })
     if ($Versions.Count -eq 0) {
-        $AllVersions = Invoke-RestMethod "$Api/project/$Project/version" -TimeoutSec 45
-        $Versions = @($AllVersions | Where-Object {
-            ($_.game_versions -contains $Game) -and
-            (@($_.loaders | Where-Object { $_ -in $Platforms }).Count -gt 0)
-        })
-        if ($Versions.Count -gt 0) {
-            Write-Host "[VERSION-FALLBACK] $Project -> found $($Versions.Count) compatible version(s) via local filtering" -ForegroundColor Yellow
-        }
+        $Available = @($AllVersions | ForEach-Object {
+            "$($_.version_number) [game=$(@($_.game_versions) -join ',') ; loaders=$(@($_.loaders) -join ',')]"
+        } | Select-Object -First 8)
+        Write-Host "[VERSION-NONE] $Project: no $Game / $($Platforms -join ',') version. Recent versions: $($Available -join ' | ')" -ForegroundColor Red
+        return $null
     }
-    if ($Versions.Count -eq 0) { return $null }
     if ($Project -eq '3vGajyPr') {
         $Selected = Invoke-RestMethod "$Api/version/Cot6K42R" -TimeoutSec 45
         if ($Selected.project_id -ne '3vGajyPr' -or $Selected.version_number -ne '7.5.1+26.3' -or
@@ -59,8 +50,7 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
     }
     $Sorted = @($Versions | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true})
     if ($Sorted.Count -eq 0) { return $null }
-    $Selected = $Sorted[0]
-    return ,$Selected
+    return ,$Sorted[0]
 }
 function Get-File($Version,[string]$Extension) {
     $File = $Version.files | Where-Object { $_.primary -eq $true -and $_.filename.ToLower().EndsWith($Extension) } | Select-Object -First 1
