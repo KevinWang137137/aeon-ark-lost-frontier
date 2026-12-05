@@ -136,7 +136,16 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
     if ($Resolved.ContainsKey($Meta.id)) { return }
     if (-not ($Version.game_versions -contains $Game) -or -not ($Version.loaders -contains $Loader)) { throw "$($Meta.title) 的依赖版本不支持 $Game / $Loader" }
     $File = Get-File $Version '.jar'
-    if ($ModNames.ContainsKey($File.filename)) { throw "不同项目出现同名 JAR：$($File.filename)" }
+    if ($ModNames.ContainsKey($File.filename)) {
+        $Existing = $IndexFiles | Where-Object { $_.filename -eq $File.filename } | Select-Object -First 1
+        $SameHash = ($Existing -and (($Existing.sha512 -and $File.hashes.sha512 -and $Existing.sha512 -eq $File.hashes.sha512) -or ($Existing.sha1 -and $File.hashes.sha1 -and $Existing.sha1 -eq $File.hashes.sha1)))
+        if ($SameHash) {
+            $Resolved[$Meta.id] = @{name=$Meta.title;version=$Version.version_number;filename=$File.filename;version_id=$Version.id}
+            Write-Host "[DEPENDENCY-DUPLICATE] $($Meta.title): identical JAR already included as $($File.filename)" -ForegroundColor DarkYellow
+            return
+        }
+        throw "不同项目出现同名且内容不同的 JAR：$($File.filename)"
+    }
     $ModNames[$File.filename] = $true
     if (-not $File.hashes.sha1 -and -not $File.hashes.sha512) { throw "Modrinth 未提供可校验哈希：$($File.filename)" }
     if (-not $File.url -or [long]$File.size -le 0) { throw "Modrinth 文件信息不完整：$($File.filename)" }
