@@ -99,10 +99,20 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
     # PowerShell may wrap a single REST object in a one-element array.
     # Unwrap only that harmless case; reject genuinely ambiguous multi-version input.
     if ($Version -is [System.Array]) {
-        if ($Version.Count -ne 1) {
-            throw "版本解析错误：$($Meta.title) 收到了 $($Version.Count) 个版本对象，拒绝将版本列表写入模组目录。"
+        # Some Modrinth dependency paths can hand back the whole version
+        # collection. Never use it directly: narrow it to this project and
+        # the active game/loader, then select exactly one deterministic build.
+        $Candidates = @($Version | Where-Object {
+            $_.project_id -eq $Meta.id -and
+            ($_.game_versions -contains $Game) -and
+            ($_.loaders -contains $Loader)
+        })
+        if ($Candidates.Count -eq 0) {
+            throw "版本解析错误：$($Meta.title) 收到 $($Version.Count) 个版本对象，但没有任何版本匹配 $Game / $Loader。"
         }
-        $Version = $Version[0]
+        $Candidates = @($Candidates | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true})
+        $Version = $Candidates | Select-Object -First 1
+        Write-Host "[VERSION-ARRAY-RECOVERED] $($Meta.title): received=$($Candidates.Count), selected=$($Version.version_number)" -ForegroundColor Yellow
     }
     if ($null -eq $Version -or [string]::IsNullOrWhiteSpace([string]$Version.id) -or
         [string]::IsNullOrWhiteSpace([string]$Version.version_number)) {
