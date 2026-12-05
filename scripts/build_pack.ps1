@@ -113,7 +113,17 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
         if ($Dep.version_id) {
             $Exact = Invoke-RestMethod "$Api/version/$($Dep.version_id)" -TimeoutSec 45
             $DepMeta = Get-Meta ([string]$Exact.project_id)
-            Add-Version $DepMeta $Exact
+            if (($Exact.game_versions -contains $Game) -and ($Exact.loaders -contains $Loader)) {
+                Add-Version $DepMeta $Exact
+            } else {
+                # Upstream may pin a dependency build for another Minecraft version/loader.
+                # Resolve the same dependency project to a compatible release instead of
+                # failing the entire pack on an incompatible transitive version ID.
+                Write-Host "[DEPENDENCY-FALLBACK] $($DepMeta.title): pinned $($Exact.version_number) is not $Game / $Loader; resolving compatible release" -ForegroundColor Yellow
+                $Compatible = Get-Version $DepMeta.id @($Loader)
+                if ($null -eq $Compatible) { throw "依赖 $($DepMeta.title) 的固定版本 $($Exact.version_number) 不兼容，且找不到 $Game / $Loader 兼容版本" }
+                Add-Version $DepMeta $Compatible
+            }
         } elseif ($Dep.project_id) { Add-Project ([string]$Dep.project_id) $true }
     }
 }
