@@ -41,6 +41,10 @@ jobs:
           distribution: temurin
           java-version: '25'
 
+      - name: Install metadata validation dependency
+        shell: pwsh
+        run: python -m pip install packaging
+
       - name: Validate authored quests
         shell: pwsh
         run: python scripts/validate_quests.py
