@@ -37,7 +37,7 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
         $Available = @($AllVersions | ForEach-Object {
             "$($_.version_number) [game=$(@($_.game_versions) -join ',') ; loaders=$(@($_.loaders) -join ',')]"
         } | Select-Object -First 8)
-        Write-Host "[VERSION-NONE] $Project: no $Game / $($Platforms -join ',') version. Recent versions: $($Available -join ' | ')" -ForegroundColor Red
+        Write-Host "[VERSION-NONE] ${Project}: no $Game / $($Platforms -join ',') version. Recent versions: $($Available -join ' | ')" -ForegroundColor Red
         return $null
     }
     if ($Project -eq '3vGajyPr') {
