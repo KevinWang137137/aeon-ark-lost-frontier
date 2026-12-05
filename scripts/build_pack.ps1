@@ -25,10 +25,29 @@ function Get-Meta([string]$Project) {
     return $Meta
 }
 function Get-Version([string]$Project,[string[]]$Platforms) {
-    # Modrinth's server-side multi-value filters have intermittently returned an
-    # empty result for projects that do publish the requested game/loader.
-    # Fetch the authoritative project version list and filter locally instead.
-    $AllVersions = @(Invoke-RestMethod "$Api/project/$Project/version" -TimeoutSec 60)
+    # Prefer the project version-list endpoint. If Modrinth rejects that route
+    # for a particular project, use the version IDs exposed by project metadata
+    # and resolve each version individually instead of aborting dependency setup.
+    $AllVersions = @()
+    try {
+        $AllVersions = @(Invoke-RestMethod "$Api/project/$Project/version" -TimeoutSec 60)
+    } catch {
+        $ListError = $_.Exception.Message
+        Write-Host "[VERSION-LIST-FALLBACK] $Project list endpoint failed: $ListError" -ForegroundColor Yellow
+        $ProjectMeta = Get-Meta $Project
+        foreach ($VersionId in @($ProjectMeta.versions)) {
+            if ([string]::IsNullOrWhiteSpace([string]$VersionId)) { continue }
+            try {
+                $Candidate = Invoke-RestMethod "$Api/version/$VersionId" -TimeoutSec 45
+                if ($Candidate.project_id -eq $Project) { $AllVersions += $Candidate }
+            } catch {
+                Write-Host "[VERSION-READ-SKIP] $Project / $VersionId : $($_.Exception.Message)" -ForegroundColor DarkYellow
+            }
+        }
+        if ($AllVersions.Count -eq 0) {
+            throw "Modrinth version list failed for $Project and metadata fallback found no readable versions. List error: $ListError"
+        }
+    }
     $Versions = @($AllVersions | Where-Object {
         ($_.game_versions -contains $Game) -and
         (@($_.loaders | Where-Object { $_ -in $Platforms }).Count -gt 0)
@@ -50,18 +69,12 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
     }
     $Sorted = @($Versions | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true})
     if ($Sorted.Count -eq 0) { return $null }
-    # Resolve the selected ID through the single-version endpoint. This prevents
-    # PowerShell pipeline/array enumeration from passing the full version list
-    # into Add-Version (which previously produced multi-version JAR entries).
-    $SelectedId = [string]$Sorted[0].id
-    if ([string]::IsNullOrWhiteSpace($SelectedId)) { throw "Modrinth returned an invalid selected version for $Project" }
-    $SelectedVersion = Invoke-RestMethod "$Api/version/$SelectedId" -TimeoutSec 45
-    if ($SelectedVersion.id -ne $SelectedId -or $SelectedVersion.project_id -ne $Project -or
-        -not ($SelectedVersion.game_versions -contains $Game) -or
-        -not ($SelectedVersion.loaders -contains $Loader)) {
-        throw "Selected Modrinth version failed strict validation for $Project"
+    $SelectedVersion = $Sorted[0]
+    if ($SelectedVersion.id -and $SelectedVersion.project_id -eq $Project -and
+        ($SelectedVersion.game_versions -contains $Game) -and ($SelectedVersion.loaders -contains $Loader)) {
+        return $SelectedVersion
     }
-    return $SelectedVersion
+    throw "Selected Modrinth version failed strict validation for $Project"
 }
 function Get-File($Version,[string]$Extension) {
     $File = $Version.files | Where-Object { $_.primary -eq $true -and $_.filename.ToLower().EndsWith($Extension) } | Select-Object -First 1
