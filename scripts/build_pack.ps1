@@ -120,8 +120,25 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
                 # Resolve the same dependency project to a compatible release instead of
                 # failing the entire pack on an incompatible transitive version ID.
                 Write-Host "[DEPENDENCY-FALLBACK] $($DepMeta.title): pinned $($Exact.version_number) is not $Game / $Loader; resolving compatible release" -ForegroundColor Yellow
-                $Compatible = Get-Version $DepMeta.id @($Loader)
-                if ($null -eq $Compatible) { throw "依赖 $($DepMeta.title) 的固定版本 $($Exact.version_number) 不兼容，且找不到 $Game / $Loader 兼容版本" }
+                # Known-good 26.3 Fabric dependency builds. Use exact Modrinth version IDs
+                # for these upstream pins because the generic version-list fallback can
+                # return an empty result even when a compatible release exists.
+                $DependencyVersionPins = @{
+                    'codAaoxh' = 'G9RaNHAC'  # MidnightLib 1.10.0+26.3-fabric
+                    '7tEfOcA7' = '26GXFp06'  # MezzConfig 0.7.1 for Fabric 26.3
+                }
+                if ($DependencyVersionPins.ContainsKey([string]$DepMeta.id)) {
+                    $Compatible = Invoke-RestMethod "$Api/version/$($DependencyVersionPins[[string]$DepMeta.id])" -TimeoutSec 45
+                    if ($Compatible.project_id -ne $DepMeta.id -or
+                        -not ($Compatible.game_versions -contains $Game) -or
+                        -not ($Compatible.loaders -contains $Loader)) {
+                        throw "依赖 $($DepMeta.title) 的固定兼容版本未通过项目/游戏/加载器校验"
+                    }
+                    Write-Host "[DEPENDENCY-PIN] $($DepMeta.title) -> $($Compatible.version_number)" -ForegroundColor Yellow
+                } else {
+                    $Compatible = Get-Version $DepMeta.id @($Loader)
+                    if ($null -eq $Compatible) { throw "依赖 $($DepMeta.title) 的固定版本 $($Exact.version_number) 不兼容，且找不到 $Game / $Loader 兼容版本" }
+                }
                 Add-Version $DepMeta $Compatible
             }
         } elseif ($Dep.project_id) { Add-Project ([string]$Dep.project_id) $true }
