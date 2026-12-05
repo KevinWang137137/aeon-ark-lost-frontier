@@ -25,10 +25,6 @@
       "version_id": "dRScyUeE"
     },
     {
-      "project": "ala-industrial",
-      "purpose": "机械、能源和矿物处理（非强制主线）"
-    },
-    {
       "project": "LiazpLjr",
       "purpose": "Spellgems法术宝石和法杖（非强制主线）"
     },
@@ -63,6 +59,10 @@
     }
   ],
   "optional_mods": [
+    {
+      "project": "ala-industrial",
+      "purpose": "机械、能源和矿物处理（非强制主线）"
+    },
     {
       "project": "living-things",
       "purpose": "额外野生动物；须通过版本解析和组合测试"
