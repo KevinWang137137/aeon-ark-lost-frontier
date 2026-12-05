@@ -94,9 +94,19 @@ function Download-Verified($File,[string]$Path) {
     } else { throw "Modrinth 未提供哈希：$($File.filename)" }
 }
 function Add-Version($Meta,$Version,[bool]$Optional = $false) {
-    if ($Version -is [array] -or $Version.version_number -is [array] -or $Version.id -is [array]) {
-        throw "版本解析错误：$($Meta.title) 收到了多个版本对象，拒绝将版本列表写入模组目录。"
+    # PowerShell may wrap a single REST object in a one-element array.
+    # Unwrap only that harmless case; reject genuinely ambiguous multi-version input.
+    if ($Version -is [System.Array]) {
+        if ($Version.Count -ne 1) {
+            throw "版本解析错误：$($Meta.title) 收到了 $($Version.Count) 个版本对象，拒绝将版本列表写入模组目录。"
+        }
+        $Version = $Version[0]
     }
+    if ($null -eq $Version -or [string]::IsNullOrWhiteSpace([string]$Version.id) -or
+        [string]::IsNullOrWhiteSpace([string]$Version.version_number)) {
+        throw "版本解析错误：$($Meta.title) 收到的版本对象缺少单一版本 ID 或版本号。"
+    }
+    Write-Host "[VERSION-SHAPE] $($Meta.title): type=$($Version.GetType().FullName), id=$($Version.id), version=$($Version.version_number)" -ForegroundColor DarkGray
     # Never allow Iris into this pack, including transitive required dependencies.
     if ($Meta.slug -eq 'iris' -or $Meta.id -eq 'YL57xq9U') { throw 'Iris is explicitly excluded from AEON ARK.' }
     # Required dependencies can arrive with an exact Modrinth version_id, bypassing Get-Version.
