@@ -57,7 +57,21 @@
     {
       "project": "sodium",
       "purpose": "客户端渲染性能优化；固定到已核验的 Minecraft 26.3 Fabric 版本",
-      "version_id": "B2hHu7Uv"
+      "version_id": "tFcTKXDx"
+    },
+    {
+      "project": "cloth-config",
+      "purpose": "配置界面依赖库；为依赖 Cloth Config 的 26.3 模组提供 cloth-config2",
+      "version_id": "x10ElkQ0"
+    },
+    {
+      "project": "balm",
+      "purpose": "Blay 系列模组依赖库",
+      "version_id": "WiU0dv7R"
+    },
+    {
+      "project": "fabric-language-kotlin",
+      "purpose": "Kotlin 模组运行库，更新到满足 26.3 模组要求的版本"
     }
   ],
   "optional_mods": [
@@ -168,9 +182,14 @@
       "sha512",
       "sha1"
     ],
-    "note": "Only projects declaring Minecraft 26.3 and Fabric compatibility are discovered. Every downloaded JAR is hash-verified; Iris is explicitly excluded. Sodium is pinned to a known 26.3 Fabric build."
+    "note": "Only projects declaring Minecraft 26.3 and Fabric compatibility are discovered. Every downloaded JAR is hash-verified. Iris and known incompatible optional rendering/library mods are excluded. Sodium is pinned to stable 0.9.3 for 26.3 Fabric; Iris remains excluded."
   },
   "excluded_projects": [
-    "iris"
+    "iris",
+    "chloride",
+    "controlify",
+    "lithium",
+    "lambdynamiclights",
+    "ukus-armor-hud"
   ]
 }
