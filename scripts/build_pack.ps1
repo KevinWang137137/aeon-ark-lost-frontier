@@ -65,14 +65,16 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
             -not ($Selected.game_versions -contains $Game) -or -not ($Selected.loaders -contains $Loader)) {
             throw 'Pinned MenuKit version Cot6K42R failed project/version/game/loader validation.'
         }
-        return $Selected
+        return ,$Selected
     }
     $Sorted = @($Versions | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true})
     if ($Sorted.Count -eq 0) { return $null }
-    $SelectedVersion = $Sorted[0]
+    # Select-Object -First 1 forces a single version object even when the
+    # REST response contains hundreds of versions and PowerShell enumerates arrays.
+    $SelectedVersion = $Sorted | Select-Object -First 1
     if ($SelectedVersion.id -and $SelectedVersion.project_id -eq $Project -and
         ($SelectedVersion.game_versions -contains $Game) -and ($SelectedVersion.loaders -contains $Loader)) {
-        return $SelectedVersion
+        return ,$SelectedVersion
     }
     throw "Selected Modrinth version failed strict validation for $Project"
 }
