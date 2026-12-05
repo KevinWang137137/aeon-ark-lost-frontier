@@ -50,7 +50,18 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
     }
     $Sorted = @($Versions | Sort-Object @{Expression={switch ($_.version_type) {'release'{0} 'beta'{1} 'alpha'{2} default{3}}}},@{Expression={$_.date_published};Descending=$true})
     if ($Sorted.Count -eq 0) { return $null }
-    return $Sorted[0]
+    # Resolve the selected ID through the single-version endpoint. This prevents
+    # PowerShell pipeline/array enumeration from passing the full version list
+    # into Add-Version (which previously produced multi-version JAR entries).
+    $SelectedId = [string]$Sorted[0].id
+    if ([string]::IsNullOrWhiteSpace($SelectedId)) { throw "Modrinth returned an invalid selected version for $Project" }
+    $SelectedVersion = Invoke-RestMethod "$Api/version/$SelectedId" -TimeoutSec 45
+    if ($SelectedVersion.id -ne $SelectedId -or $SelectedVersion.project_id -ne $Project -or
+        -not ($SelectedVersion.game_versions -contains $Game) -or
+        -not ($SelectedVersion.loaders -contains $Loader)) {
+        throw "Selected Modrinth version failed strict validation for $Project"
+    }
+    return $SelectedVersion
 }
 function Get-File($Version,[string]$Extension) {
     $File = $Version.files | Where-Object { $_.primary -eq $true -and $_.filename.ToLower().EndsWith($Extension) } | Select-Object -First 1
@@ -70,6 +81,9 @@ function Download-Verified($File,[string]$Path) {
     } else { throw "Modrinth 未提供哈希：$($File.filename)" }
 }
 function Add-Version($Meta,$Version,[bool]$Optional = $false) {
+    if ($Version -is [array] -or $Version.version_number -is [array] -or $Version.id -is [array]) {
+        throw "版本解析错误：$($Meta.title) 收到了多个版本对象，拒绝将版本列表写入模组目录。"
+    }
     # Never allow Iris into this pack, including transitive required dependencies.
     if ($Meta.slug -eq 'iris' -or $Meta.id -eq 'YL57xq9U') { throw 'Iris is explicitly excluded from AEON ARK.' }
     # Required dependencies can arrive with an exact Modrinth version_id, bypassing Get-Version.
