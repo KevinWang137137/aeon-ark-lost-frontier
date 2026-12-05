@@ -103,6 +103,14 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
         if ($Dep.version_id) {
             $Exact = Invoke-RestMethod "$Api/version/$($Dep.version_id)" -TimeoutSec 45
             $DepMeta = Get-Meta ([string]$Exact.project_id)
+            # QFAPI/QSL is Quilt-only and has no 26.3 release. Some multi-loader
+            # Modrinth metadata incorrectly exposes it as a required dependency of
+            # MidnightLib even when resolving the Fabric artifact. It is not a
+            # dependency for the Fabric loader, so do not attempt to install it.
+            if ($Loader -eq 'fabric' -and $DepMeta.id -eq 'qvIfYCYJ') {
+                Write-Host "[DEPENDENCY-SKIP] $($DepMeta.title): Quilt-only library is not required on Fabric" -ForegroundColor Yellow
+                continue
+            }
             if (($Exact.game_versions -contains $Game) -and ($Exact.loaders -contains $Loader)) {
                 Add-Version $DepMeta $Exact
             } else {
