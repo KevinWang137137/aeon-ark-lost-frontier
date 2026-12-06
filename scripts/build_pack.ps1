@@ -48,9 +48,14 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
             throw "Modrinth version list failed for $Project and metadata fallback found no readable versions. List error: $ListError"
         }
     }
+    # Strict release gate: the Modrinth version must target ONLY Minecraft 26.3
+    # and ONLY the Fabric loader. Mixed-version or multi-loader releases are rejected.
     $Versions = @($AllVersions | Where-Object {
-        ($_.game_versions -contains $Game) -and
-        (@($_.loaders | Where-Object { $_ -in $Platforms }).Count -gt 0)
+        @($_.game_versions).Count -eq 1 -and
+        $_.game_versions[0] -eq $Game -and
+        @($_.loaders).Count -eq 1 -and
+        $_.loaders[0] -eq $Loader -and
+        $Platforms -contains $Loader
     })
     if ($Versions.Count -eq 0) {
         $Available = @($AllVersions | ForEach-Object {
@@ -104,8 +109,8 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
         # the active game/loader, then select exactly one deterministic build.
         $Candidates = @($Version | Where-Object {
             $_.project_id -eq $Meta.id -and
-            ($_.game_versions -contains $Game) -and
-            ($_.loaders -contains $Loader)
+            @($_.game_versions).Count -eq 1 -and $_.game_versions[0] -eq $Game -and
+            @($_.loaders).Count -eq 1 -and $_.loaders[0] -eq $Loader
         })
         if ($Candidates.Count -eq 0) {
             throw "版本解析错误：$($Meta.title) 收到 $($Version.Count) 个版本对象，但没有任何版本匹配 $Game / $Loader。"
@@ -134,7 +139,14 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
     }
     if ($Meta.id -eq '3vGajyPr' -and $Version.version_number -ne '7.5.1+26.3') { throw 'Refusing to package incompatible MenuKit version.' }
     if ($Resolved.ContainsKey($Meta.id)) { return }
-    if (-not ($Version.game_versions -contains $Game) -or -not ($Version.loaders -contains $Loader)) { throw "$($Meta.title) 的依赖版本不支持 $Game / $Loader" }
+    $GameTags = @($Version.game_versions)
+    $LoaderTags = @($Version.loaders)
+    if ($GameTags.Count -ne 1 -or $GameTags[0] -ne $Game) {
+        throw "$($Meta.title) 版本 $($Version.version_number) 游戏版本标签不精确：[$($GameTags -join ',')]；只允许 $Game"
+    }
+    if ($LoaderTags.Count -ne 1 -or $LoaderTags[0] -ne $Loader) {
+        throw "$($Meta.title) 版本 $($Version.version_number) 加载器标签不精确：[$($LoaderTags -join ',')]；只允许 $Loader"
+    }
     $File = Get-File $Version '.jar'
     if ($ModNames.ContainsKey($File.filename)) {
         $Existing = $IndexFiles | Where-Object { $_.filename -eq $File.filename } | Select-Object -First 1
@@ -162,8 +174,8 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
         Remove-Item $JarPath -Force -ErrorAction SilentlyContinue
         throw "JAR 内部兼容性校验失败：$($Meta.title) / $($File.filename)：$($_.Exception.Message)"
     }
-    $IndexFiles.Add([ordered]@{filename=$File.filename;version=$Version.version_number;project=$Meta.id;sha1=$File.hashes.sha1;sha512=$File.hashes.sha512;size=[long]$File.size;url=$File.url;client=$Client;server=$Server})
-    $Resolved[$Meta.id] = @{name=$Meta.title;version=$Version.version_number;filename=$File.filename;version_id=$Version.id}
+    $IndexFiles.Add([ordered]@{filename=$File.filename;version=$Version.version_number;project=$Meta.id;game_versions=@($Version.game_versions);loaders=@($Version.loaders);sha1=$File.hashes.sha1;sha512=$File.hashes.sha512;size=[long]$File.size;url=$File.url;client=$Client;server=$Server})
+    $Resolved[$Meta.id] = @{name=$Meta.title;version=$Version.version_number;filename=$File.filename;version_id=$Version.id;game_versions=@($Version.game_versions);loaders=@($Version.loaders)}
     Write-Host "[MOD] $($Meta.title) -> $($Version.version_number)" -ForegroundColor Green
     foreach ($Dep in @($Version.dependencies)) {
         if ($Dep.dependency_type -ne 'required') { continue }
@@ -216,7 +228,10 @@ function Add-Project([string]$Project,[bool]$Required,[string]$PinnedVersionId =
         if ($PinnedVersionId) {
             $Version = Invoke-RestMethod "$Api/version/$PinnedVersionId" -TimeoutSec 45
             if ($Version.project_id -ne $Meta.id) { throw "固定版本 ID 不属于项目 $Project" }
-            if (-not ($Version.game_versions -contains $Game) -or -not ($Version.loaders -contains $Loader)) { throw "固定版本 $PinnedVersionId 不支持 $Game / $Loader" }
+            if (@($Version.game_versions).Count -ne 1 -or $Version.game_versions[0] -ne $Game -or
+                @($Version.loaders).Count -ne 1 -or $Version.loaders[0] -ne $Loader) {
+                throw "固定版本 $PinnedVersionId 必须精确标记为 Minecraft $Game / $Loader，实际 game=[$(@($Version.game_versions) -join ',')] loaders=[$(@($Version.loaders) -join ',')]"
+            }
         } else {
             $Version = Get-Version $Meta.id @($Loader)
         }

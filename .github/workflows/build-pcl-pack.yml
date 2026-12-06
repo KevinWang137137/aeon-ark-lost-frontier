@@ -84,7 +84,7 @@ jobs:
           retention-days: 14
 
       - name: Publish GitHub prerelease
-        if: false # Keep test builds as Actions artifacts; publish only when explicitly requested.
+        if: success() # User explicitly requested the rebuilt 1.1.0pre2 prerelease.
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}

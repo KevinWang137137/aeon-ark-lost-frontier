@@ -182,7 +182,7 @@
       "sha512",
       "sha1"
     ],
-    "note": "Only projects declaring Minecraft 26.3 and Fabric compatibility are discovered. Every downloaded JAR is hash-verified. Iris and known incompatible optional rendering/library mods are excluded. Sodium is pinned to stable 0.9.3 for 26.3 Fabric; Iris remains excluded."
+    "note": "STRICT: every selected Modrinth mod version must declare exactly one game version (26.3) and exactly one loader (fabric); mixed game-version and multi-loader releases are rejected. Every downloaded JAR is hash-verified and checked against its Fabric metadata. The instance remains Minecraft 26.3 + Fabric Loader 0.20.1 + Java 25. Iris remains excluded."
   },
   "excluded_projects": [
     "iris",
