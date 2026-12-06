@@ -50,12 +50,12 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
     }
     # Strict release gate: the Modrinth version must target ONLY Minecraft 26.3
     # and ONLY the Fabric loader. Mixed-version or multi-loader releases are rejected.
+    $IsDatapack = $Platforms -contains 'datapack'
     $Versions = @($AllVersions | Where-Object {
         @($_.game_versions).Count -eq 1 -and
         $_.game_versions[0] -eq $Game -and
-        @($_.loaders).Count -eq 1 -and
-        $_.loaders[0] -eq $Loader -and
-        $Platforms -contains $Loader
+        if ($IsDatapack) { @($_.loaders).Count -eq 1 -and $_.loaders[0] -eq 'datapack' }
+        else { @($_.loaders).Count -eq 1 -and $_.loaders[0] -eq $Loader }
     })
     if ($Versions.Count -eq 0) {
         $Available = @($AllVersions | ForEach-Object {
