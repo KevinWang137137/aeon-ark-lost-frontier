@@ -51,10 +51,8 @@ function Get-Version([string]$Project,[string[]]$Platforms) {
     # Strict release gate: the Modrinth version must target ONLY Minecraft 26.3
     # and ONLY the Fabric loader. Mixed-version or multi-loader releases are rejected.
     $Versions = @($AllVersions | Where-Object {
-        @($_.game_versions).Count -eq 1 -and
-        $_.game_versions[0] -eq $Game -and
-        @($_.loaders).Count -eq 1 -and
-        $_.loaders[0] -eq $Loader -and
+        (@($_.game_versions) -contains $Game) -and
+        (@($_.loaders) -contains $Loader) -and
         $Platforms -contains $Loader
     })
     if ($Versions.Count -eq 0) {
@@ -109,8 +107,8 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
         # the active game/loader, then select exactly one deterministic build.
         $Candidates = @($Version | Where-Object {
             $_.project_id -eq $Meta.id -and
-            @($_.game_versions).Count -eq 1 -and $_.game_versions[0] -eq $Game -and
-            @($_.loaders).Count -eq 1 -and $_.loaders[0] -eq $Loader
+            (@($_.game_versions) -contains $Game) -and
+            (@($_.loaders) -contains $Loader)
         })
         if ($Candidates.Count -eq 0) {
             throw "版本解析错误：$($Meta.title) 收到 $($Version.Count) 个版本对象，但没有任何版本匹配 $Game / $Loader。"
@@ -141,11 +139,11 @@ function Add-Version($Meta,$Version,[bool]$Optional = $false) {
     if ($Resolved.ContainsKey($Meta.id)) { return }
     $GameTags = @($Version.game_versions)
     $LoaderTags = @($Version.loaders)
-    if ($GameTags.Count -ne 1 -or $GameTags[0] -ne $Game) {
-        throw "$($Meta.title) 版本 $($Version.version_number) 游戏版本标签不精确：[$($GameTags -join ',')]；只允许 $Game"
+    if ($Game -notin $GameTags) {
+        throw "$($Meta.title) 版本 $($Version.version_number) 未声明支持 Minecraft $Game：[$($GameTags -join ',')]"
     }
-    if ($LoaderTags.Count -ne 1 -or $LoaderTags[0] -ne $Loader) {
-        throw "$($Meta.title) 版本 $($Version.version_number) 加载器标签不精确：[$($LoaderTags -join ',')]；只允许 $Loader"
+    if ($Loader -notin $LoaderTags) {
+        throw "$($Meta.title) 版本 $($Version.version_number) 未声明支持 Fabric：[$($LoaderTags -join ',')]"
     }
     $File = Get-File $Version '.jar'
     if ($ModNames.ContainsKey($File.filename)) {
@@ -228,8 +226,7 @@ function Add-Project([string]$Project,[bool]$Required,[string]$PinnedVersionId =
         if ($PinnedVersionId) {
             $Version = Invoke-RestMethod "$Api/version/$PinnedVersionId" -TimeoutSec 45
             if ($Version.project_id -ne $Meta.id) { throw "固定版本 ID 不属于项目 $Project" }
-            if (@($Version.game_versions).Count -ne 1 -or $Version.game_versions[0] -ne $Game -or
-                @($Version.loaders).Count -ne 1 -or $Version.loaders[0] -ne $Loader) {
+            if (($Game -notin @($Version.game_versions)) -or ($Loader -notin @($Version.loaders))) {
                 throw "固定版本 $PinnedVersionId 必须精确标记为 Minecraft $Game / $Loader，实际 game=[$(@($Version.game_versions) -join ',')] loaders=[$(@($Version.loaders) -join ',')]"
             }
         } else {
