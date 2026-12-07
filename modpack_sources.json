@@ -41,8 +41,7 @@
     },
     {
       "project": "jade",
-      "purpose": "Jade 方块、实体与容器信息 HUD",
-      "version_id": "vdhnGNqO"
+      "purpose": "Jade 方块、实体与容器信息 HUD"
     },
     {
       "project": "XeEZ3fK2",
@@ -182,7 +181,7 @@
       "sha512",
       "sha1"
     ],
-    "note": "STRICT: every selected Modrinth mod version must declare exactly one game version (26.3) and exactly one loader (fabric); mixed game-version and multi-loader releases are rejected. Every downloaded JAR is hash-verified and checked against its Fabric metadata. The instance remains Minecraft 26.3 + Fabric Loader 0.20.1 + Java 25. Iris remains excluded."
+    "note": "STRICT COMPATIBILITY: every selected Modrinth mod version must explicitly include Minecraft 26.3 in game_versions and Fabric in loaders. Versions may also declare compatibility with other Minecraft versions/loaders; that does not make them incompatible with 26.3 Fabric. Mixed-loader artifacts are accepted only when Fabric is explicitly listed and the JAR metadata passes Fabric validation. Every downloaded JAR is hash-verified and checked against its Fabric metadata. The instance remains Minecraft 26.3 + Fabric Loader 0.20.1 + Java 25. Iris remains excluded."
   },
   "excluded_projects": [
     "iris",
