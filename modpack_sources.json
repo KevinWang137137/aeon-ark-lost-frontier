@@ -75,6 +75,21 @@
   ],
   "optional_mods": [
     {
+      "project": "structure-explorer",
+      "purpose": "记录已发现的结构，形成可收集的探索档案",
+      "version_id": "6kk1PGEj"
+    },
+    {
+      "project": "ancient-ruins",
+      "purpose": "加入12处按群系分布的手工古代遗迹，提供探索、战利品与发现成就",
+      "version_id": "ekpZZMmV"
+    },
+    {
+      "project": "ancient-structures",
+      "purpose": "失落文明探索：加入玛雅、罗马、日本与日耳曼风格的古代遗迹，带有少量秘密与战利品",
+      "version_id": "Wpq7okmW"
+    },
+    {
       "project": "LiazpLjr",
       "purpose": "Spellgems法术宝石和法杖（非强制主线）"
     },
