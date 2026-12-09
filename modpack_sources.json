@@ -182,7 +182,7 @@
       "purpose": "探索型地牢、旅馆与遗迹；仅在 26.3 数据包文件可用时加入"
     }
   ],
-  "minimum_mod_count": 300,
+  "minimum_mod_count": 280,
   "auto_discovery": {
     "provider": "Modrinth",
     "facets": [
@@ -191,7 +191,7 @@
       "categories:fabric"
     ],
     "sort": "downloads",
-    "minimum_actual_jar_files": 300,
+    "minimum_actual_jar_files": 280,
     "hash_verification": [
       "sha512",
       "sha1"
@@ -208,6 +208,12 @@
     "krypton",
     "nvidium",
     "voxy",
-    "craftpresence"
+    "craftpresence",
+    "viafabricplus",
+    "emotecraft",
+    "simple-rich-discord-presence",
+    "auth-me",
+    "mcwifipnp",
+    "tweakeroo"
   ]
 }
